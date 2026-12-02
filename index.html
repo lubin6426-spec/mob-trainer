@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MOB Trainer</title>
+<style>
+:root{
+  --bg:#0b1622; --panel:#122233; --panel2:#18304a; --line:#2a4763; --ink:#e7eef6; --mute:#8fa6bd;
+  --accent:#3fa7ff; --ok:#33c27f; --warn:#ffb020; --bad:#ff4d5e; --port:#ff4d5e; --stbd:#33c27f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(1px)}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
+header .title{font-weight:700;letter-spacing:.06em;white-space:nowrap}
+#phase{white-space:nowrap;font-size:12px;padding:2px 8px;border-radius:99px;background:#24405c;color:#cfe3f7;letter-spacing:.05em}
+#phase.mob{background:var(--bad);color:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+header .sp{flex:1}
+header button{padding:5px 9px;font-size:13px}
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{position:relative;flex:1;min-height:240px;touch-action:none;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+.chip{background:rgba(8,18,30,.78);border:1px solid rgba(120,160,200,.25);border-radius:6px;padding:3px 7px;font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.chip b{color:var(--mute);font-weight:500;margin-right:4px}
+#cue{position:absolute;left:8px;right:58px;bottom:40px;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#turnCtr{position:absolute;right:8px;top:78px;width:156px;background:rgba(8,18,30,.9);border:1px solid #2c4560;border-radius:10px;padding:7px 10px;pointer-events:none}
+#turnCtr.hidden{display:none}
+#turnCtr .tl{font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.08em;color:#8fa6bd}
+#turnCtr .tv{font:800 28px/1.1 ui-monospace,Menlo,monospace;color:#e7eef6}
+#turnCtr .tb{height:7px;border-radius:4px;background:#1d3550;margin:5px 0 4px;overflow:hidden}
+#turnCtr .tb i{display:block;height:100%;background:#4da3ff;border-radius:4px}
+#turnCtr .ts{font-size:11px;color:#c9d7e5;line-height:1.25}
+#turnCtr.hot{border-color:#ffc850;box-shadow:0 0 0 2px rgba(255,200,80,.35)}
+#turnCtr.hot .tv{color:#ffc850} #turnCtr.hot .tb i{background:#ffc850}
+.cue{background:rgba(8,18,30,.86);border-left:4px solid var(--accent);border-radius:6px;padding:6px 9px;font-size:13px;max-width:560px}
+.cue.warn{border-color:var(--warn)} .cue.bad{border-color:var(--bad);background:rgba(70,10,18,.9)}
+#alert{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));background:rgba(160,10,25,.92);color:#fff;font-weight:800;letter-spacing:.04em;padding:10px 16px;border-radius:10px;text-align:center;font-size:17px;pointer-events:none;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+#alert small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
+#zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:40px;height:40px;font-size:18px;background:rgba(18,34,51,.9)}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:#24405c;padding:6px 12px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#controls{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:8px}
+#actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#actions button{min-height:44px;padding:4px 4px;font-size:12px;font-weight:600;line-height:1.15;position:relative}
+#actions button .t{display:block;font:500 10px ui-monospace,Menlo,monospace;color:var(--mute);margin-top:2px}
+#actions button.done{background:#173d2c;border-color:var(--ok)}
+#actions button.done .t{color:#9be3bf}
+#actions button.wrong{background:#4a1820;border-color:var(--bad)}
+#actions .p{color:#ff8a95} #actions .s{color:#7fe0ac}
+#conn{display:flex;gap:10px;align-items:stretch}
+#wheelBox{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+#wheel{width:100%;max-width:300px;height:auto;touch-action:none;cursor:grab}
+.qrow{display:flex;gap:6px;width:100%;max-width:300px}
+.qrow button{flex:1;padding:7px 2px;font-size:12px;font-weight:700}
+.qrow .p{color:#ff8a95} .qrow .s{color:#7fe0ac}
+#tel{width:118px;display:flex;gap:6px}
+#ladder{display:flex;flex-direction:column;gap:2px;width:26px}
+#ladder div{flex:1;min-height:6px;border-radius:2px;background:#203a55}
+#ladder div.on{background:var(--accent)} #ladder div.ast.on{background:var(--warn)} #ladder div.zero{background:#3b556f}
+#ladder div.zero.on{background:#cfe3f7}
+#telBtns{flex:1;display:flex;flex-direction:column;gap:5px}
+#telBtns button{flex:1;font-weight:700;font-size:15px;min-height:34px}
+#telVal{text-align:center;font:700 13px ui-monospace,Menlo,monospace;padding:4px 0;border-radius:6px;background:#0d1b2a;border:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(3,8,14,.78);display:flex;align-items:center;justify-content:center;padding:12px;z-index:10}
+.modal.hidden,.hidden{display:none!important}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:16px 16px 14px}
+.card h2{margin:0 0 4px;font-size:19px}
+.card h3{margin:14px 0 6px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.07em}
+.card p{margin:6px 0;color:#c9d7e5}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{padding:7px 11px;font-size:13px}
+.opts button.sel{background:var(--accent);border-color:var(--accent);color:#04121f;font-weight:700}
+.big{width:100%;padding:12px;margin-top:14px;font-size:16px;font-weight:700;background:var(--accent);color:#04121f;border:none}
+.row2{display:flex;gap:8px}.row2 button{flex:1}
+ol.brief{margin:6px 0 0;padding-left:20px;color:#c9d7e5}ol.brief li{margin:3px 0}
+#verdict{font-size:22px;font-weight:800;margin:4px 0 2px}
+#verdict.pass{color:var(--ok)}#verdict.fail{color:var(--bad)}
+table.res{width:100%;border-collapse:collapse;font-size:13px}
+table.res td{padding:6px 4px;border-bottom:1px solid #1f3851;vertical-align:top}
+table.res td:first-child{width:22px;text-align:center;font-weight:800}
+table.res td:last-child{text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#c9d7e5;white-space:nowrap}
+.pi{color:var(--ok)}.fi{color:var(--bad)}.ni{color:var(--mute)}
+.star{color:var(--warn);font-size:11px;margin-left:4px}
+#log{font:12px/1.5 ui-monospace,Menlo,monospace;color:#b9cadb;background:#0d1b2a;border-radius:8px;padding:8px;max-height:170px;overflow:auto}
+.note{font-size:12px;color:var(--mute)}
+@media (min-width:900px){
+  #main{flex-direction:row}
+  #controls{width:380px;border-top:none;border-left:1px solid var(--line);justify-content:flex-start;overflow:auto}
+  #actions{grid-template-columns:1fr}
+  #actions button{min-height:52px;font-size:13px}
+  #conn{flex-direction:column;align-items:center}
+  #tel{width:100%;max-width:300px;height:170px}
+}
+
+.nm{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);margin:10px 0 6px}
+.nm input{font:inherit;font-size:15px;color:var(--ink);background:#0d1b2a;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.seg{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 10px;margin-top:8px;border-radius:12px;background:var(--panel2)}
+.seg .num{flex:0 0 auto;width:44px;height:44px;border-radius:10px;background:#0d1b2a;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent)}
+.seg .sx{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.badge{flex:0 0 auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#24405c;color:#cfe3f7;white-space:nowrap}
+.badge.ok{background:#173d2c;color:#7fe0ac}.badge.no{background:#4a1820;color:#ff9aa4}
+.sm{padding:9px;font-size:13px;font-weight:600}
+#copyBox{width:100%;height:120px;margin-top:8px;background:#0d1b2a;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px ui-monospace,Menlo,monospace;padding:8px}
+.ttl{display:flex;align-items:flex-start;gap:8px}.ttl h2{flex:1}
+.timer{font:800 20px ui-monospace,Menlo,monospace;color:var(--accent);min-width:64px;text-align:right}
+.timer.low{color:var(--bad)}
+.big.ghost{background:#18304a;color:#e7eef6;margin-top:12px}
+.q{margin:14px 0 6px;font-weight:700}
+.pick{display:flex;flex-direction:column;gap:6px}
+.pick button{text-align:left;padding:10px 11px;font-size:14px;line-height:1.3}
+.pick button.used{opacity:.35}
+.pick button.sel{background:var(--accent);color:#04121f;border-color:var(--accent);font-weight:700}
+.slots{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.slot{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 9px;border:1px dashed #3b5a78;border-radius:8px;background:#0d1b2a;font-size:14px;text-align:left;width:100%}
+.slot .n{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#24405c;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.slot.filled{border-style:solid;border-color:var(--accent);background:#14304a}
+.slot.right{border-color:var(--ok);background:#143526}.slot.wrongp{border-color:var(--bad);background:#3d1820}
+.slot .x{margin-left:auto;color:var(--mute);font-size:12px}
+.diag{background:#0d1b2a;border:1px solid var(--line);border-radius:10px;padding:6px;margin:8px 0}
+.diag svg{width:100%;height:auto;display:block}
+.chk{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0d1b2a;font-size:14px}
+.chk input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--ok)}
+.chk small{display:block;color:var(--mute)}
+.hints{margin:10px 0;border:1px dashed #ffc850;border-radius:10px;padding:8px 10px;background:#1b2433}
+.hints h3{margin:2px 0 4px;font-size:14px;color:#ffc850}
+.hints details{border-top:1px solid var(--line);padding:7px 0;font-size:14px}
+.hints summary{cursor:pointer;font-weight:700;list-style:none}
+.hints summary::-webkit-details-marker{display:none}
+.hints summary::before{content:'\25B8  ';color:#ffc850}
+.hints details[open] summary::before{content:'\25BE  '}
+.hints details p{margin:6px 0 2px 16px;color:#e7eef6}
+.ans{font-size:13px;color:#c9d7e5;background:#0d1b2a;border-radius:8px;padding:8px 10px;margin-top:8px}
+.ans ol{margin:4px 0 0;padding-left:20px}
+#app.hook #controls,#app.hook #bSpeed,#app.hook #bPause,#app.hook #bRestart,#app.demo #bSpeed,#app.demo #bPause,#app.demo #bRestart,#app.assess #bRestart{display:none!important}
+#bRestart.arm{background:#ffc850;color:#13294b;border-color:#ffc850}
+#app.demo #controls{pointer-events:none}
+#hookPanel .step{font:700 12px ui-monospace,Menlo,monospace;color:var(--mute);float:right}
+.seg.inst{background:#0d1b2a;border:1px dashed var(--accent)}
+.seg.fa{background:#2a1d0c;border:1px solid #ffc850}
+.seg.fa .num{color:#2a1d0c;background:#ffc850;border-color:#ffc850}
+.fatag{display:inline-block;background:#ffc850;color:#13294b;font-weight:800;font-size:12px;border-radius:6px;padding:3px 8px;margin-bottom:6px}
+.seg.inst .num{color:#04121f;background:var(--accent);border-color:var(--accent);font-size:18px}
+#hookPanel{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:rgba(12,24,38,.96);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.55);z-index:5}
+#hookPanel .k{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+#hookPanel h2{margin:4px 0 8px;font-size:clamp(22px,3.2vw,34px);line-height:1.15}
+#hookPanel p{margin:6px 0;font-size:clamp(15px,1.9vw,20px);color:#c9d7e5}
+#hookPanel .stat{font-size:clamp(54px,9vw,96px);font-weight:900;color:#ff7a1a;line-height:1;margin:6px 0}
+#hookPanel .ans{font-size:clamp(15px,1.9vw,19px)}
+#hookPanel .row2{margin-top:12px}#hookPanel .row2 button{padding:11px;font-weight:700;font-size:15px}
+#hookPanel .go{background:var(--accent);color:#04121f;border:none}
+#hookTag{white-space:nowrap;background:rgba(63,167,255,.18);border:1px solid var(--accent);color:#cfe3f7;font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:99px;pointer-events:none;z-index:4}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="title">MOB TRAINER</span>
+    <span id="phase">STANDBY</span>
+    <span id="hookTag" class="hidden">LESSON HOOK</span>
+    <span class="sp"></span>
+    <button id="bPause" title="Pause (P)">⏸</button>
+    <button id="bSpeed" title="Time speed">1×</button>
+    <button id="bRestart" title="Restart this scenario" aria-label="Restart this scenario">↺</button>
+    <button id="bMenu" title="New scenario">☰</button>
+  </header>
+  <div id="main">
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="hud"></div>
+      <div id="alert" class="hidden"></div>
+      <div id="toast"></div>
+      <div id="cue"></div>
+      <div id="turnCtr" class="hidden"></div>
+      <div id="hookPanel" class="hidden"></div>
+      <div id="zoom">
+        <button id="zIn" aria-label="Zoom in">+</button>
+        <button id="zOut" aria-label="Zoom out">−</button>
+        <button id="zFit" aria-label="Toggle overview" title="Follow ship / overview">⌖</button>
+      </div>
+    </div>
+    <div id="controls">
+      <div id="actions">
+        <button data-a="buoy">Lifebuoy away<br>+ post lookout<span class="t"></span></button>
+        <button data-a="pipe">Pipe &amp; close up<br>recovery party<span class="t"></span></button>
+        <button data-a="oscar">Hoist flag<br>OSCAR<span class="t"></span></button>
+      </div>
+      <div id="conn">
+        <div id="wheelBox">
+          <svg id="wheel" viewBox="0 0 300 150" aria-label="Helm: drag left or right">
+            <defs>
+              <linearGradient id="gp" x1="0" x2="1"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ff4d5e" stop-opacity=".15"/></linearGradient>
+              <linearGradient id="gs" x1="0" x2="1"><stop offset="0" stop-color="#33c27f" stop-opacity=".15"/><stop offset="1" stop-color="#33c27f"/></linearGradient>
+            </defs>
+            <path d="M20 140 A130 130 0 0 1 150 10" fill="none" stroke="url(#gp)" stroke-width="18"/>
+            <path d="M150 10 A130 130 0 0 1 280 140" fill="none" stroke="url(#gs)" stroke-width="18"/>
+            <g id="ticks"></g>
+            <line id="ndlAct" x1="150" y1="140" x2="150" y2="30" stroke="#8fa6bd" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+            <line id="ndlCmd" x1="150" y1="140" x2="150" y2="20" stroke="#e7eef6" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="150" cy="140" r="12" fill="#18304a" stroke="#e7eef6" stroke-width="3"/>
+            <rect x="105" y="62" width="90" height="30" rx="6" fill="#0d1b2a" stroke="#2a4763"/>
+            <text id="helmTxt" x="150" y="84" text-anchor="middle" fill="#e7eef6" font-size="20" font-weight="700" font-family="ui-monospace,Menlo,monospace">MID</text>
+            <text x="40" y="146" fill="#ff8a95" font-size="12" font-weight="700">PORT</text>
+            <text x="260" y="146" fill="#7fe0ac" font-size="12" font-weight="700" text-anchor="end">STBD</text>
+          </svg>
+          <div class="qrow">
+            <button id="hp" class="p">◀ HARD PORT</button>
+            <button id="hm">MIDSHIPS</button>
+            <button id="hs" class="s">HARD STBD ▶</button>
+          </div>
+        </div>
+        <div id="tel">
+          <div id="ladder"></div>
+          <div id="telBtns">
+            <div id="telVal">AHEAD 8</div>
+            <button id="tUp">▲</button>
+            <button id="tStop">STOP</button>
+            <button id="tDn">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Home: three segments -->
+<div id="home" class="modal">
+  <div class="card">
+    <h2>MOB Lesson Trainer</h2>
+    <p>One segment for each lesson objective. Complete them in order.</p>
+    <label class="nm">Learner name<input id="learner" placeholder="Optional, shown on results" maxlength="30" autocomplete="off"></label>
+    <button class="seg" data-go="lo1">
+      <span class="num">LO1</span>
+      <span class="sx"><b>State the OOW's immediate actions</b><span class="note">4 actions with reasons · in order · 30 s · no notes</span></span>
+      <span class="badge" id="bd-lo1">Not attempted</span>
+    </button>
+    <button class="seg" data-go="lo2">
+      <span class="num">LO2</span>
+      <span class="sx"><b>Describe the Williamson turn</b><span class="note">Sort 5 turn steps · ≤1 error</span></span>
+      <span class="badge" id="bd-lo2">Not attempted</span>
+    </button>
+    <button class="seg" data-go="lo3">
+      <span class="num">LO3</span>
+      <span class="sx"><b>Perform as OOW</b><span class="note">Simulator · wheel and lifebuoy within 10 s · propellers clear · recover</span></span>
+      <span class="badge" id="bd-lo3">Not attempted</span>
+    </button>
+    <button class="seg fa" data-go="fa">
+      <span class="num">FA</span>
+      <span class="sx"><b>Final assessment</b><span class="note">LO1, LO2 and LO3 back to back · no hints, no cues</span></span>
+      <span class="badge" id="bd-fa">Not attempted</span>
+    </button>
+    <button class="seg inst" data-go="hook">
+      <span class="num">▶</span>
+      <span class="sx"><b>Instructor: lesson hook</b><span class="note">For the main screen · a surprise man overboard, then freeze and discuss</span></span>
+    </button>
+    <button class="seg inst" data-go="demoq">
+      <span class="num">▶</span>
+      <span class="sx"><b>Instructor: demonstration (no explanation)</b><span class="note">The whole recovery from start to finish, no captions or pauses</span></span>
+    </button>
+    <button class="seg inst" data-go="demo">
+      <span class="num">▶</span>
+      <span class="sx"><b>Instructor: demonstration (with explanation)</b><span class="note">Step-by-step walkthrough of the correct actions, then the wrong way</span></span>
+    </button>
+    <div class="row2" style="margin-top:12px">
+      <button class="sm" id="bCopy">Copy results</button>
+      <button class="sm" id="bReset">Clear results</button>
+    </div>
+    <textarea id="copyBox" class="hidden" readonly></textarea>
+  </div>
+</div>
+
+<!-- LO1 -->
+<div id="lo1" class="modal hidden">
+  <div class="card">
+    <span class="fatag hidden" id="faTag1">FINAL ASSESSMENT · PART 1 OF 3</span>
+    <div class="ttl"><h2>LO1 · OOW immediate actions</h2><span class="timer" id="lo1Timer"></span></div>
+    <p class="note"><b>Standard:</b> state all 4 immediate actions with the reason for each, in the correct order, within 30 s, without notes or references.</p>
+    <div class="opts" id="lo1Mode"><button data-v="self" class="sel">Self-test</button><button data-v="peer">Peer check (spoken)</button></div>
+    <div id="lo1Body"></div>
+    <button class="big ghost" data-home>Back to menu</button>
+  </div>
+</div>
+
+<!-- LO2 -->
+<div id="lo2" class="modal hidden">
+  <div class="card">
+    <span class="fatag hidden" id="faTag2">FINAL ASSESSMENT · PART 2 OF 3</span>
+    <div class="ttl"><h2>LO2 · Williamson turn</h2><span class="timer" id="lo2Timer"></span></div>
+    <p class="note"><b>Standard:</b> arrange all 5 turn steps in the correct sequence with no more than 1 error, and explain why the wheel goes hard over towards the MOB side, without notes.</p>
+    <div id="lo2Body"></div>
+    <button class="big ghost" data-home>Back to menu</button>
+  </div>
+</div>
+
+<!-- Final assessment -->
+<div id="fa" class="modal hidden">
+  <div class="card">
+    <h2>Final assessment</h2>
+    <div id="faBody"></div>
+    <button class="big ghost" data-home>Back to menu</button>
+  </div>
+</div>
+
+<!-- Setup -->
+<div id="setup" class="modal hidden">
+  <div class="card">
+    <h2>LO3 · OOW Simulator</h2>
+    <p>You're the <b>OOW</b> of a small warship on passage. At some point, the lookout will report someone over the side. Take charge: carry out the immediate actions, keep the propellers clear, and manoeuvre back to recover the casualty.</p>
+    <h3>Ship's speed</h3>
+    <div class="opts" data-k="speed"><button data-v="8">8 kn</button><button data-v="12" class="sel">12 kn</button><button data-v="15">15 kn</button></div>
+    <h3>Conditions</h3>
+    <div class="opts" data-k="night"><button data-v="0" class="sel">Day</button><button data-v="1">Night</button></div>
+    <h3>Turn coaching</h3>
+    <div class="opts" data-k="turn"><button data-v="W" class="sel">Williamson cues</button><button data-v="A">Anderson cues</button><button data-v="N">No cues (assessment)</button></div>
+    <h3>MOB side</h3>
+    <div class="opts" data-k="side"><button data-v="0" class="sel">Random</button><button data-v="-1">Port</button><button data-v="1">Starboard</button></div>
+    <h3>Propeller strike</h3>
+    <div class="opts" data-k="strike"><button data-v="1" class="sel">On (realistic)</button><button data-v="0">Off (record only)</button></div>
+    <h3>Immediate actions (standard: within 10 s)</h3>
+    <ol class="brief">
+      <li><b>Wheel hard over towards the MOB side</b> to swing the stern and propellers clear.</li>
+      <li><b>"Lifebuoy away!"</b> and post a <b>lookout</b> to keep pointing at the casualty.</li>
+      <li>Sound the <b>pipe</b> and close up the <b>recovery party</b>.</li>
+      <li>Hoist flag <b>OSCAR</b>.</li>
+      <li>Turn back (Williamson / Anderson), approach slowly and recover the casualty: <b>3 knots or less, within 10 m</b> of them, clear of the screws.</li>
+    </ol>
+    <p class="note">Keys: ←/→ helm 5°, A/D hard over, S midships, W/X telegraph, Space stop engines, P pause.</p>
+    <button class="big" id="bStart">Start scenario</button>
+    <button class="big ghost" data-home>Back to menu</button>
+  </div>
+</div>
+
+<!-- Debrief -->
+<div id="debrief" class="modal hidden">
+  <div class="card">
+    <h2>Debrief</h2>
+    <div id="verdict"></div>
+    <p id="vsub" class="note"></p>
+    <table class="res" id="res"></table>
+    <p class="note"><span class="star">★</span> = critical item (LO3 standard). You must pass all critical items to pass the run.</p>
+    <h3>Timeline</h3>
+    <div id="log"></div>
+    <p class="note">The Williamson turn angle (60° here) and recovery procedures vary by ship. Follow your own ship's MOB Standing Orders.</p>
+    <div class="row2">
+      <button class="big" id="bTrack" style="background:#24405c;color:#e7eef6">View track</button>
+      <button class="big" id="bAgain">Run again</button>
+    </div>
+    <button class="big hidden" id="bFaRes" style="background:#ffc850;color:#13294b;margin-top:8px">Final assessment result ▶</button>
+    <button class="big" id="bNew" style="background:#18304a;color:#e7eef6;margin-top:8px">Change settings</button>
+    <button class="big ghost" data-home>Back to menu</button>
+  </div>
+</div>
+
+<script>
+// ===== MOB Trainer core: ship physics + geometry (pure, testable) =====
+const KN = 0.514444;
+const SHIP = {
+  L: 47.5, B: 9.6,          // generic MCMV size (m)
+  fwd: 14, aft: 33.5,       // pivot point to bow / to stern (m)
+  maxRud: 35, rudRate: 15,  // deg, deg/s
+  Kr: 0.667,                // yaw rate (deg/s) per m/s at full helm
+  Tyaw: 1.5,                 // yaw lag (s)
+  ahead: 1.5, astern: 1.2   // knots per throttle step
+};
+function newShip(hdg, kn) {
+  const thr = Math.round(kn / SHIP.ahead);
+  return { x: 0, y: 0, h: hdg, u: kn * KN, r: 0, rud: 0, rudCmd: 0, thr };
+}
+function stepShip(s, dt) {
+  const d = s.rudCmd - s.rud, m = SHIP.rudRate * dt;
+  s.rud += Math.abs(d) <= m ? d : Math.sign(d) * m;
+  let uT = s.thr >= 0 ? s.thr * SHIP.ahead * KN : s.thr * SHIP.astern * KN;
+  if (s.thr > 0) uT *= 1 - 0.35 * Math.abs(s.rud) / SHIP.maxRud; // speed loss in turn
+  const slowing = Math.abs(uT) < Math.abs(s.u) || Math.sign(uT) !== Math.sign(s.u);
+  const tau = slowing ? (s.thr < 0 ? 12 : 35) : 20;
+  s.u += (uT - s.u) / tau * dt;
+  const eff = (s.u >= 0 ? s.u : 0.4 * s.u) + (s.thr > 0 ? 0.5 : 0); // includes prop wash
+  const rT = SHIP.Kr * eff * (s.rud / SHIP.maxRud);
+  s.r += (rT - s.r) / SHIP.Tyaw * dt;
+  s.h = ((s.h + s.r * dt) % 360 + 360) % 360;
+  const hr = s.h * Math.PI / 180;
+  s.x += s.u * Math.sin(hr) * dt;
+  s.y += s.u * Math.cos(hr) * dt;
+}
+// world -> ship frame (along +fwd, athw +stbd), relative to pivot
+function toShip(s, p) {
+  const hr = s.h * Math.PI / 180, dx = p.x - s.x, dy = p.y - s.y;
+  return { a: dx * Math.sin(hr) + dy * Math.cos(hr), t: dx * Math.cos(hr) - dy * Math.sin(hr) };
+}
+function toWorld(s, a, t) {
+  const hr = s.h * Math.PI / 180;
+  return { x: s.x + a * Math.sin(hr) + t * Math.cos(hr), y: s.y + a * Math.cos(hr) - t * Math.sin(hr) };
+}
+function dist(p, q) { return Math.hypot(p.x - q.x, p.y - q.y); }
+function angDiff(a, b) { return ((a - b + 540) % 360) - 180; } // a-b in (-180,180]
+function bearing(from, to) { return (Math.atan2(to.x - from.x, to.y - from.y) * 180 / Math.PI + 360) % 360; }
+// distance from casualty to the propellers (stern, centreline)
+function propDist(s, p) { const q = toShip(s, p); return Math.hypot(q.a + SHIP.aft - 2, q.t); }
+// casualty struck: inside prop danger zone with props turning, or run over by hull while moving
+function struck(s, p) {
+  const q = toShip(s, p);
+  const inProp = q.a > -SHIP.aft - 5 && q.a < -SHIP.aft + 9 && Math.abs(q.t) < SHIP.B / 2 + 1.2;
+  const inHull = q.a > -SHIP.aft && q.a < SHIP.fwd && Math.abs(q.t) < SHIP.B / 2 - 0.5;
+  return (inProp && s.thr !== 0) || (inHull && Math.abs(s.u) > 1.0);
+}
+// casualty in recovery position: alongside, ship near-stopped, clear of the screws
+function alongside(s, p) {
+  const q = toShip(s, p);
+  return Math.abs(s.u) < 1.5 * KN && q.a > -SHIP.aft + 10 && q.a < SHIP.fwd &&
+    Math.abs(q.t) > SHIP.B / 2 - 0.5 && Math.abs(q.t) < SHIP.B / 2 + 15;
+}
+// distance from the casualty to the nearest point of the hull
+function hullDist(s, p) {
+  const q = toShip(s, p);
+  const da = Math.max(0, q.a - SHIP.fwd, -SHIP.aft - q.a), dt = Math.max(0, Math.abs(q.t) - SHIP.B / 2);
+  return Math.hypot(da, dt);
+}
+// recovery position: slow speed (3 kn or less), casualty within 10 m of the hull
+function inRecovery(s, p) { return Math.abs(s.u) <= 3 * KN && hullDist(s, p) <= 10; }
+if (typeof module !== 'undefined') module.exports = { KN, SHIP, newShip, stepShip, toShip, toWorld, dist, angDiff, bearing, propDist, struck, alongside };
+
+</script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const VIS_DAY = 250, VIS_NIGHT = 70, BUOY_VIS_DAY = 1500, BUOY_VIS_NIGHT = 1000;
+const DT = 0.05;
+
+let cfg = { speed: 12, night: 0, turn: 'W', side: 0, strike: 1 };
+let S = null;            // simulation state
+let paused = false, timeScale = 1, viewMode = 'follow', scale = 2.2, userZoom = 1;
+
+// ---------- setup UI ----------
+document.querySelectorAll('.opts').forEach(g => {
+  g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    g.querySelectorAll('button').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+    const k = g.dataset.k, v = b.dataset.v; cfg[k] = (k === 'turn') ? v : Number(v);
+  });
+});
+$('#bStart').onclick = () => { $('#setup').classList.add('hidden'); exitHook(); start(); };
+$('#bAgain').onclick = () => { $('#debrief').classList.add('hidden'); start(); };
+$('#bNew').onclick = () => { $('#debrief').classList.add('hidden'); $('#setup').classList.remove('hidden'); };
+$('#bTrack').onclick = () => { $('#debrief').classList.add('hidden'); viewMode = 'fit'; showToast('Tap ☰ for the menu'); };
+$('#bMenu').onclick = () => { paused = true; updPause(); exitHook(); window.mobShowHome(); };
+$('#bPause').onclick = () => { paused = !paused; updPause(); };
+let resetArm = 0;
+$('#bRestart').onclick = () => {
+  if (!S || S.inst || cfg.turn === 'N') return;
+  const now = performance.now();
+  if (now - resetArm > 2500) { resetArm = now; $('#bRestart').classList.add('arm'); showToast('Tap ↺ again to restart this scenario'); setTimeout(() => $('#bRestart').classList.remove('arm'), 2500); return; }
+  resetArm = 0; $('#bRestart').classList.remove('arm');
+  $('#debrief').classList.add('hidden'); $('#setup').classList.add('hidden');
+  start(); showToast('Scenario restarted');
+};
+$('#bSpeed').onclick = () => {
+  if (S && S.mob && S.t - S.mobT < 20) { showToast('Real time only during the immediate actions'); return; }
+  timeScale = timeScale === 1 ? 2 : timeScale === 2 ? 4 : 1; $('#bSpeed').textContent = timeScale + '×';
+};
+function updPause() { $('#bPause').textContent = paused ? '▶' : '⏸'; }
+$('#zIn').onclick = () => { userZoom = Math.min(userZoom * 1.5, 12); };
+$('#zOut').onclick = () => { userZoom = Math.max(userZoom / 1.5, 0.04); };
+$('#zFit').onclick = () => { viewMode = viewMode === 'follow' ? 'fit' : 'follow'; userZoom = 1; showToast(viewMode === 'fit' ? 'Overview' : 'Following ship'); };
+
+let toastT = 0;
+function showToast(msg) { const t = $('#toast'); t.textContent = msg; t.style.opacity = 1; toastT = 2.2; }
+
+// ---------- start ----------
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function start() {
+  const hdg = Math.round(rnd(0, 72)) * 5;
+  const ship = newShip(hdg, cfg.speed);
+  const side = cfg.side || (Math.random() < .5 ? -1 : 1);
+  const windFrom = Math.round(rnd(0, 360));
+  S = {
+    t: 0, ship, side, hdg0: hdg, fallAt: rnd(8, 25), fallAlong: rnd(10, 14),
+    mob: false, mobT: 0, cas: null, buoy: null, datum: null, lookout: 0,
+    windFrom, windKn: Math.round(rnd(8, 16)),
+    acts: {}, wrongShout: null, falseAlarms: 0,
+    helmT: null, wrongHelm: false, oppT: null, oppDelta: null, midT: null, midShort: null,
+    minProp: Infinity, struck: false, alongT: 0, recovered: false, ended: false, endReason: '',
+    track: [], wake: [], trackTick: 0, log: [], splash: null, alertT: 0, lostSight: false, maxDelta: 0,
+    cues: []
+  };
+  paused = false; updPause(); timeScale = 1; $('#bSpeed').textContent = '1×';
+  $('#app').classList.toggle('assess', cfg.turn === 'N');
+  viewMode = 'follow'; userZoom = 1;
+  document.querySelectorAll('#actions button').forEach(b => { b.classList.remove('done', 'wrong'); b.querySelector('.t').textContent = ''; });
+  $('#alert').classList.add('hidden');
+  setPhase('ON PASSAGE', false);
+  logE(`On passage, course ${pad3(hdg)}°, ${cfg.speed} kn. ${cfg.night ? 'Night' : 'Day'}. Wind ${pad3(windFrom)}° ${S.windKn} kn.`);
+  renderLadder();
+}
+function setPhase(txt, mob) { const p = $('#phase'); p.textContent = txt; p.classList.toggle('mob', !!mob); }
+function pad3(n) { return String(Math.round((n % 360 + 360) % 360)).padStart(3, '0'); }
+function fmtT(sec) { sec = Math.max(0, sec); const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
+function tMob() { return S.mob ? S.t - S.mobT : 0; }
+function logE(msg) { S.log.push({ t: S.mob ? 'T+' + fmtT(tMob()) : 'pre  ', msg }); }
+
+// ---------- actions ----------
+const ACT_NAMES = { buoy: 'Lifebuoy away, lookout posted', pipe: 'Pipe made & recovery party closed up', oscar: 'Flag OSCAR hoisted' };
+document.querySelectorAll('#actions button').forEach(b => b.addEventListener('click', () => doAct(b.dataset.a, b)));
+function doAct(a, btn, force) {
+  if (!S || S.ended || (S.inst && !force)) return;
+  if (!S.mob) { S.falseAlarms++; showToast('No man overboard. Stay alert!'); logE('False alarm: ' + ACT_NAMES[a]); return; }
+  if (a === 'shoutP' || a === 'shoutS') {
+    if (S.acts.shout) return;
+    const said = a === 'shoutP' ? -1 : 1;
+    S.acts.shout = tMob(); S.shoutSide = said;
+    btn.classList.add(said === S.side ? 'done' : 'wrong');
+    btn.querySelector('.t').textContent = 'T+' + tMob().toFixed(1) + 's';
+    if (said !== S.side) { S.wrongShout = true; logE(ACT_NAMES[a] + ': WRONG SIDE'); }
+    else logE(ACT_NAMES[a]);
+    return;
+  }
+  if (S.acts[a] !== undefined) return;
+  S.acts[a] = tMob();
+  btn.classList.add('done'); btn.querySelector('.t').textContent = 'T+' + tMob().toFixed(1) + 's';
+  const sh = S.ship;
+  if (a === 'buoy') {
+    // thrown from nearest point on the ship's side, up to 15 m towards casualty
+    const q = toShip(sh, S.cas);
+    const a0 = Math.max(-SHIP.aft + 2, Math.min(SHIP.fwd - 3, q.a));
+    const sideT = Math.sign(q.t || S.side) * SHIP.B / 2;
+    const from = toWorld(sh, a0, sideT);
+    const d = dist(from, S.cas), k = Math.min(1, 15 / Math.max(d, 0.01));
+    S.buoy = { x: from.x + (S.cas.x - from.x) * k, y: from.y + (S.cas.y - from.y) * k };
+    S.buoyMiss = dist(S.buoy, S.cas);
+    logE(`${ACT_NAMES[a]}: landed ${S.buoyMiss.toFixed(0)} m from casualty`);
+    S.acts.look = S.acts.buoy;
+    const vis = cfg.night ? VIS_NIGHT : VIS_DAY, r = dist(toWorld(sh, 2, 0), S.cas);
+    if (r <= vis) { S.lookout = 2; logE('Lookout posted: casualty in sight'); }
+    else { S.lookout = 1; logE('Lookout posted: casualty NOT in sight (searching)'); }
+  } else if (a === 'mark') {
+    S.datum = toWorld(sh, 2, 0); S.datumErr = dist(S.datum, S.cas);
+    logE(`${ACT_NAMES[a]}: datum ${S.datumErr.toFixed(0)} m from casualty`);
+  } else if (a === 'look') {
+    const vis = cfg.night ? VIS_NIGHT : VIS_DAY;
+    const r = dist(toWorld(sh, 2, 0), S.cas);
+    if (r <= vis) { S.lookout = 2; logE(ACT_NAMES[a] + ': casualty in sight'); }
+    else { S.lookout = 1; logE(ACT_NAMES[a] + ': casualty NOT in sight (searching)'); }
+  } else logE(ACT_NAMES[a]);
+}
+
+// ---------- helm & telegraph ----------
+const wheel = $('#wheel');
+(function ticks() {
+  let h = '';
+  for (let d = -35; d <= 35; d += 5) {
+    const a = (d / 35) * 90 * Math.PI / 180, r1 = 130 - 14, r2 = d % 10 === 0 || Math.abs(d) === 35 ? 130 - 26 : 130 - 20;
+    const x1 = 150 + r1 * Math.sin(a), y1 = 140 - r1 * Math.cos(a), x2 = 150 + r2 * Math.sin(a), y2 = 140 - r2 * Math.cos(a);
+    h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#cfe3f7" stroke-width="${d === 0 ? 3 : 1.5}" opacity=".8"/>`;
+  }
+  $('#ticks').innerHTML = h;
+})();
+function setHelm(v) {
+  if (!S || S.ended || S.inst) return;
+  v = Math.max(-35, Math.min(35, Math.round(v)));
+  if (Math.abs(v) <= 2) v = 0;
+  S.ship.rudCmd = v;
+}
+function wheelFromEvent(e) {
+  const r = wheel.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 300, y = (e.clientY - r.top) / r.height * 150;
+  const ang = Math.atan2(x - 150, 140 - y) * 180 / Math.PI; // -90..90
+  setHelm(Math.max(-90, Math.min(90, ang)) / 90 * 35);
+}
+let dragging = false;
+wheel.addEventListener('pointerdown', e => { dragging = true; wheel.setPointerCapture(e.pointerId); wheelFromEvent(e); });
+wheel.addEventListener('pointermove', e => { if (dragging) wheelFromEvent(e); });
+wheel.addEventListener('pointerup', () => dragging = false);
+wheel.addEventListener('pointercancel', () => dragging = false);
+$('#hp').onclick = () => setHelm(-35); $('#hm').onclick = () => setHelm(0); $('#hs').onclick = () => setHelm(35);
+function setThr(v) { if (!S || S.ended || S.inst) return; S.ship.thr = Math.max(-5, Math.min(10, v)); renderLadder(); }
+$('#tUp').onclick = () => setThr(S.ship.thr + 1);
+$('#tDn').onclick = () => setThr(S.ship.thr - 1);
+$('#tStop').onclick = () => setThr(0);
+function renderLadder() {
+  const L = $('#ladder'); if (!L.children.length) {
+    for (let i = 10; i >= -5; i--) { const d = document.createElement('div'); if (i < 0) d.className = 'ast'; if (i === 0) d.className = 'zero'; d.dataset.i = i; L.appendChild(d); }
+  }
+  const th = S ? S.ship.thr : 0;
+  [...L.children].forEach(d => { const i = +d.dataset.i; d.classList.toggle('on', th > 0 ? (i > 0 && i <= th) : th < 0 ? (i < 0 && i >= th) : i === 0); });
+  $('#telVal').textContent = th > 0 ? 'AHEAD ' + th : th < 0 ? 'ASTERN ' + (-th) : 'STOP';
+  $('#telVal').style.color = th < 0 ? 'var(--warn)' : th === 0 ? '#cfe3f7' : 'var(--accent)';
+}
+window.addEventListener('keydown', e => {
+  if (!S) return;
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft') setHelm(S.ship.rudCmd - 5);
+  else if (k === 'arrowright') setHelm(S.ship.rudCmd + 5);
+  else if (k === 'a') setHelm(-35); else if (k === 'd') setHelm(35); else if (k === 's') setHelm(0);
+  else if (k === 'w' || k === 'arrowup') setThr(S.ship.thr + 1);
+  else if (k === 'x' || k === 'arrowdown') setThr(S.ship.thr - 1);
+  else if (k === ' ') setThr(0);
+  else if (k === 'p') { paused = !paused; updPause(); }
+  else return;
+  e.preventDefault();
+});
+
+// ---------- simulation ----------
+function step(dt) {
+  const sh = S.ship;
+  if (S.demo) demoPilot(dt);
+  stepShip(sh, dt);
+  S.t += dt;
+  // fall event
+  if (!S.mob && S.t >= S.fallAt) {
+    S.mob = true; S.mobT = S.t; S.h0 = sh.h;
+    S.cas = toWorld(sh, S.fallAlong, S.side * 5.4);
+    S.splash = { x: S.cas.x, y: S.cas.y, t: 0 };
+    S.alertT = 4; timeScale = 1; $('#bSpeed').textContent = '1×';
+    setPhase('MOB!', true);
+    const al = $('#alert');
+    al.innerHTML = S.hook ? 'SPLASH! SOMEONE HAS GONE OVER THE SIDE<small>Which side? Act now.</small>'
+      : `LOOKOUT: "MAN OVERBOARD, ${S.side < 0 ? 'PORT' : 'STARBOARD'} SIDE!"<small>You are the OOW. Take charge.</small>`;
+    al.classList.remove('hidden');
+    logE(`Casualty fell over the ${S.side < 0 ? 'PORT' : 'STARBOARD'} side. Ship's head ${pad3(sh.h)}°, ${(sh.u / KN).toFixed(1)} kn.`);
+    if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (_) { }
+  }
+  // drift (downwind)
+  if (S.mob) {
+    const wr = (S.windFrom + 180) * Math.PI / 180;
+    S.cas.x += 0.10 * Math.sin(wr) * dt; S.cas.y += 0.10 * Math.cos(wr) * dt;
+    if (S.buoy) { S.buoy.x += 0.22 * Math.sin(wr) * dt; S.buoy.y += 0.22 * Math.cos(wr) * dt; }
+    if (S.splash) { S.splash.t += dt; if (S.splash.t > 4) S.splash = null; }
+    if (S.alertT > 0) { S.alertT -= dt; if (S.alertT <= 0) $('#alert').classList.add('hidden'); }
+    if (S.hook) hookCheck(); else if (S.demo) { if (tMob() < 120) S.minProp = Math.min(S.minProp, propDist(sh, S.cas)); } else evaluate(dt);
+  }
+  if (S.demo) demoCheck(dt);
+  // track
+  S.trackTick += dt;
+  if (S.trackTick >= 0.5) {
+    S.trackTick = 0;
+    S.track.push({ x: sh.x, y: sh.y, m: S.mob });
+    S.wake.push(toWorld(sh, -SHIP.aft, 0)); if (S.wake.length > 50) S.wake.shift();
+  }
+}
+function evaluate(dt) {
+  const sh = S.ship, tm = tMob(), side = S.side;
+  // helm timing
+  if (S.helmT === null) {
+    if (sh.rudCmd * side >= 20) { S.helmT = tm; logE(`Wheel ${Math.abs(sh.rudCmd)}° to ${side < 0 ? 'PORT' : 'STBD'} (towards MOB side)`); }
+    else if (sh.rudCmd * side <= -20 && !S.wrongHelm) { S.wrongHelm = true; logE('Wheel put over AWAY from the MOB side: stern swung TOWARDS casualty'); }
+  } else if (S.oppT === null) {
+    if (sh.rudCmd * side <= -20) { S.oppT = tm; S.oppDelta = Math.abs(angDiff(sh.h, S.h0)); logE(`Opposite helm at ${S.oppDelta.toFixed(0)}° off original course`); }
+  } else if (S.midT === null && Math.abs(sh.rudCmd) <= 5) {
+    S.midT = tm; S.midShort = Math.abs(angDiff(sh.h, (S.h0 + 180) % 360)); logE(`Midships: ${S.midShort.toFixed(0)}° short of reciprocal ${pad3(S.h0 + 180)}°`);
+  }
+  S.maxDelta = Math.max(S.maxDelta, Math.abs(angDiff(sh.h, S.h0)));
+  // screws
+  if (tm < 120) S.minProp = Math.min(S.minProp, propDist(sh, S.cas));
+  if (!S.struck && struck(sh, S.cas)) {
+    S.struck = true; logE('CASUALTY STRUCK BY SHIP / SCREWS');
+    if (cfg.strike) return end(false, 'Casualty struck by the ship or screws.');
+  }
+  // lookout tracking
+  const vis = cfg.night ? VIS_NIGHT : VIS_DAY;
+  const rB = dist(toWorld(sh, 2, 0), S.cas);
+  if (S.lookout === 1 && rB <= vis) { S.lookout = 2; logE('Lookout regained sight of casualty'); }
+  if (S.lookout === 0 && rB > vis && !S.lostSight) { S.lostSight = true; logE(`Casualty lost from sight (no lookout), ${rB.toFixed(0)} m`); }
+  // recovery
+  // recovered: ship at slow speed (3 kn or less) with the casualty within 10 m of the hull, held for 2 s
+  if (inRecovery(sh, S.cas)) {
+    S.alongT += dt; if (S.alongT >= 2) { S.recovered = true; S.recT = tm; logE('CASUALTY RECOVERED'); return end(true, ''); }
+  } else S.alongT = 0;
+  if (tm > 900) return end(false, 'Time limit (15 min) exceeded.');
+  if (dist(sh, S.cas) > 4000) return end(false, 'Ship more than 4 km from the casualty.');
+}
+
+// ---------- cues ----------
+function cues() {
+  const out = [];
+  if (!S) return out;
+  const sh = S.ship;
+  if (S.demo) return out;
+  if (S.hook) {
+    if (!S.mob) out.push(['', 'On passage at 12 knots…']);
+    else if (!S.hookFrozen) out.push(['bad', `${tMob().toFixed(1)} s since the splash · casualty ${Math.max(0, propDist(S.ship, S.cas) - 3).toFixed(0)} m from the propellers`]);
+    return out;
+  }
+  if (!S.mob) { out.push(['', cfg.night ? 'On passage at night. Keep a good lookout.' : 'On passage. Keep a good lookout. Someone may go over the side at any moment.']); return out; }
+  if (S.ended) return out;
+  const tm = tMob(), side = S.side, recip = (S.h0 + 180) % 360;
+  const pd = propDist(sh, S.cas);
+  if (tm < 60 && pd < 18 && sh.thr !== 0) out.push(['bad', `Casualty ${pd.toFixed(0)} m from the screws!`]);
+  if (tm < 12) {
+    const miss = [];
+    if (S.helmT === null && cfg.turn !== 'N') miss.push('wheel hard over towards MOB side');
+    if (S.acts.buoy === undefined) miss.push('lifebuoy away + lookout');
+    if (miss.length) out.push(['warn', 'Immediate actions: ' + miss.join(' · ')]);
+  }
+  if (cfg.turn === 'W') {
+    const d = Math.abs(angDiff(sh.h, S.h0));
+    if (S.helmT !== null && S.oppT === null) {
+      if (d < 60) out.push(['', `Williamson: hold hard over. Apply opposite helm at 60° off original course (now ${d.toFixed(0)}°).`]);
+      else out.push(['warn', `Now ${d.toFixed(0)}° off: WHEEL HARD OVER THE OTHER WAY`]);
+    } else if (S.oppT !== null && S.midT === null) {
+      const short = Math.abs(angDiff(sh.h, recip));
+      out.push([short <= 22 ? 'warn' : '', short <= 22 ? `MIDSHIPS: ${short.toFixed(0)}° short of reciprocal ${pad3(recip)}°` : `Swinging to reciprocal ${pad3(recip)}°. Midships when 20° short (now ${short.toFixed(0)}° to go).`]);
+    } else if (S.midT !== null) out.push(['', `Steady on reciprocal ${pad3(recip)}°. The casualty should come up ahead.`]);
+  } else if (cfg.turn === 'A') {
+    if (S.helmT !== null) {
+      if (S.maxDelta < 170) out.push(['', 'Anderson: keep the wheel hard over and keep turning towards the casualty.']);
+      else out.push(['', 'Anderson: casualty should be coming fine on the bow. Midships, reduce speed and approach.']);
+    }
+  }
+  if (S.midT !== null || cfg.turn !== 'W' || S.maxDelta > 200) {
+    const r = dist(sh, S.cas), spd = Math.abs(sh.u / KN);
+    if (r < 450 && r > 120 && spd > 6) out.push(['warn', `Casualty ${r.toFixed(0)} m. Reduce speed early.`]);
+    else if (r <= 120 && Math.abs(sh.u / KN) > 3) out.push(['warn', 'Close aboard: slow to 3 knots or less and come within 10 m of the casualty.']);
+  }
+  if (inRecovery(sh, S.cas)) out.push(['', `Recovering casualty… ${Math.max(0, 2 - S.alongT).toFixed(0)}`]);
+  else if (hullDist(sh, S.cas) <= 10) out.push(['warn', `Within 10 m. Slow down to 3 knots or less to recover.`]);
+  return out;
+}
+
+// ---------- turn counter (shown in every mode, including assessment) ----------
+function turnPhase() {
+  if (S.demo) {
+    const k = (S.demo.steps[S.demo.i] || {}).k || '';
+    if (/Williamson · B/.test(k)) return S.demo.running ? 2 : 1;
+    if (/Williamson · C/.test(k)) return S.demo.running ? 3 : 2;
+    if (/Approach|Recovered/.test(k)) return 3;
+    return 1;
+  }
+  if (S.oppT === null) return 1;
+  if (S.midT === null) return 2;
+  return 3;
+}
+function turnCounter() {
+  const el = $('#turnCtr');
+  if (!S || !S.mob || S.hook || S.ended || S.demo && S.demo.kind === 'wrong' || cfg.turn === 'A' && !S.demo) { el.classList.add('hidden'); S._tc = ''; return; }
+  const sh = S.ship, recip = (S.h0 + 180) % 360, ph = turnPhase();
+  let lab, val, fill, sub, hot;
+  if (ph === 1) {
+    const d = Math.abs(angDiff(sh.h, S.h0));
+    lab = 'TURNED OFF COURSE'; val = d; fill = Math.min(1, d / 60); hot = d >= 60;
+    sub = hot ? 'Reached 60°: opposite wheel' : 'Opposite wheel at <b>60°</b>';
+  } else if (ph === 2) {
+    let d = (((recip - sh.h) * -S.side) % 360 + 360) % 360; if (d > 300) d = 0;
+    lab = 'TO THE RECIPROCAL'; val = d; fill = Math.max(0, Math.min(1, 1 - (d - 20) / 220)); hot = d <= 20;
+    sub = hot ? 'Reached 20°: midships' : 'Midships at <b>20°</b> to go';
+  } else {
+    const d = Math.abs(angDiff(sh.h, recip));
+    lab = 'OFF THE RECIPROCAL'; val = d; fill = Math.max(0, 1 - d / 20); hot = false;
+    sub = 'Steady on the reciprocal, back down your track';
+  }
+  const html = `<div class="tl">${lab}</div><div class="tv">${val.toFixed(0)}°</div><div class="tb"><i style="width:${(fill * 100).toFixed(0)}%"></i></div><div class="ts">${sub}</div>`;
+  if (html !== S._tc) { S._tc = html; el.innerHTML = html; }
+  el.classList.toggle('hot', !!hot); el.classList.remove('hidden');
+}
+
+// ---------- lesson hook (instructor mode) ----------
+let prevCfg = null;
+function startHook() {
+  prevCfg = Object.assign({}, cfg);
+  Object.assign(cfg, { speed: 12, night: 0, turn: 'W', side: 0, strike: 0 });
+  start();
+  S.hook = true; S.inst = true; S.hookFrozen = false; S.fallAt = rnd(6, 15);
+  $('#app').classList.add('hook'); $('#hookTag').textContent = 'LESSON HOOK'; $('#hookTag').classList.remove('hidden'); $('#hookPanel').classList.add('hidden');
+  setPhase('ON PASSAGE', false); userZoom = 1.6;
+}
+function exitHook() {
+  if (!S || !S.inst) return;
+  S.ended = true; S.hook = false; S.inst = false; S.demo = null;
+  $('#app').classList.remove('hook', 'demo'); $('#hookTag').classList.add('hidden'); $('#hookPanel').classList.add('hidden');
+  timeScale = 1; viewMode = 'follow'; userZoom = 1;
+  $('#alert').classList.add('hidden');
+  if (prevCfg) { Object.assign(cfg, prevCfg); prevCfg = null; }
+}
+window.mobStartHook = startHook;
+let faPrevCfg = null;
+window.mobStartAssess = () => {
+  exitHook(); faPrevCfg = Object.assign({}, cfg);
+  Object.assign(cfg, { speed: 12, night: 0, turn: 'N', side: 0, strike: 1 });
+  $('#setup').classList.add('hidden'); $('#debrief').classList.add('hidden'); start();
+  $('#hookTag').textContent = 'FINAL ASSESSMENT · PART 3 OF 3'; $('#hookTag').classList.remove('hidden');
+};
+window.mobEndAssess = () => { if (faPrevCfg) { Object.assign(cfg, faPrevCfg); faPrevCfg = null; } $('#hookTag').classList.add('hidden'); };
+function hookCheck() {
+  if (S.hookFrozen) return;
+  const q = toShip(S.ship, S.cas);
+  if (q.a <= -SHIP.aft + 4) {
+    S.hookFrozen = true; S.hookT = tMob(); paused = true; updPause();
+    $('#alert').classList.add('hidden');
+    hookStep(0);
+  }
+}
+function hookStep(n) {
+  const P = $('#hookPanel'), side = S.side < 0 ? 'PORT' : 'STARBOARD', sideCol = S.side < 0 ? '#ff8a95' : '#7fe0ac';
+  const steps = [
+    `<div class="k">Freeze</div><h2>What went wrong?<br>What should the OOW have done?</h2><p>Take two or three answers before revealing.</p>
+     <div class="row2"><button class="go" data-n="1">Reveal</button></div>`,
+    `<div class="k">What happened</div><h2>Over the <span style="color:${sideCol}">${side}</span> side.</h2>
+     <div class="stat">${S.hookT.toFixed(1)} s</div><p>from the splash to the propellers, at 12 knots, with nobody acting.</p>
+     <div class="row2"><button class="go" data-n="2">Next</button></div>`,
+    `<div class="k">You already know this</div><h2>Your buddy collapses on a route march. What do you do first?</h2>
+     <p class="ans hidden" id="hkAns"><b style="color:#ffb020">Raise the alarm · stay with them · get help fast</b></p>
+     <div class="row2"><button id="hkShow">Show answer</button><button class="go" data-n="3">Next</button></div>`,
+    `<div class="k">Today</div><h2>Same instincts, far less time.</h2><p>By the end of this lesson you will react correctly in the first 10 seconds, without thinking.</p>
+     <div class="row2"><button data-act="replay">Replay</button><button class="go" data-act="menu">Back to menu</button></div>`
+  ];
+  P.innerHTML = steps[n]; P.classList.remove('hidden');
+  P.querySelectorAll('[data-n]').forEach(b => b.onclick = () => hookStep(+b.dataset.n));
+  const sh = P.querySelector('#hkShow'); if (sh) sh.onclick = () => $('#hkAns').classList.remove('hidden');
+  P.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    if (b.dataset.act === 'replay') { exitHook(); startHook(); }
+    else { exitHook(); window.mobShowHome(); }
+  });
+}
+
+// ---------- demonstration (instructor mode) ----------
+function sideName() { return S.side < 0 ? 'PORT' : 'STARBOARD'; }
+function press(a) { const b = document.querySelector(`#actions [data-a="${a}"]`); doAct(a, b, true); }
+function demoSteps(kind) {
+  const sd = () => S.side, d0 = () => Math.abs(angDiff(S.ship.h, S.h0)), recip = () => (S.h0 + 180) % 360;
+  if (kind === 'wrong') return [
+    { k: 'Watch', cap: () => 'On passage at 12 knots. Watch for the splash…', auto: true, until: () => S.mob },
+    { k: 'The wrong way', cap: () => `SPLASH on the ${sideName()} side. This time the OOW puts the wheel AWAY from the casualty.`, btn: 'Wheel the wrong way',
+      act: () => { S.ship.rudCmd = -35 * sd(); }, until: () => struck(S.ship, S.cas) || tMob() > 25, after: () => { S.hookFrozen = true; S.wrongT = tMob(); } },
+    { k: 'Result', cap: () => S.struck || struck(S.ship, S.cas) ? `The stern swung INTO the casualty. The propellers reached them in ${S.wrongT.toFixed(1)} s.` : 'The stern swung towards the casualty.',
+      sub: 'Turning towards the casualty swings the propellers away. Turning away swings them in.', end: true }
+  ];
+  return [
+    { k: 'Watch', cap: () => 'On passage at 12 knots. Watch for the splash…', auto: true, until: () => S.mob },
+    { k: 'OOW · 1 of 4', cap: () => `Lookout: "Man overboard, ${sideName().toLowerCase()} side!" Wheel hard over to ${sideName()}, towards the casualty. Watch the stern and propellers swing clear.`, btn: 'Wheel hard over',
+      act: () => { S.ship.rudCmd = 35 * sd(); }, until: (t) => t > 3 },
+    { k: 'OOW · 2 of 4', cap: () => '"Lifebuoy away!" Post a lookout to keep pointing at the casualty.', btn: 'Lifebuoy away', act: () => press('buoy') },
+    { k: 'OOW · 3 of 4', cap: () => 'Sound the pipe and close up the recovery party.', btn: 'Make the pipe', act: () => press('pipe') },
+    { k: 'OOW · 4 of 4', cap: () => 'Hoist flag OSCAR to warn ships nearby.', btn: 'Hoist OSCAR', act: () => press('oscar') },
+    { k: 'Williamson · A', cap: () => `Hold the wheel hard over until 60° off the original course (${pad3(S.h0)}°).`, btn: 'Continue the turn',
+      view: 'fit', speed: 3, until: () => d0() >= 60 },
+    { k: 'Williamson · B', cap: () => '60° off: wheel hard over the OTHER way.', btn: 'Opposite wheel',
+      act: () => { S.ship.rudCmd = -35 * sd(); }, view: 'fit', speed: 3, until: () => Math.abs(angDiff(S.ship.h, recip())) <= 20 },
+    { k: 'Williamson · C', cap: () => `20° short of the reciprocal course (${pad3(recip())}°): midships, then steady on the reciprocal.`, btn: 'Midships',
+      act: () => { S.ship.rudCmd = 0; S.pilot = 'steady'; }, view: 'fit', speed: 4, until: () => dist(S.ship, S.cas) < 350 },
+    { k: 'Approach', cap: () => 'The casualty comes up ahead. Reduce speed early and bring them alongside, forward of the propellers. Then stop engines.', btn: 'Approach',
+      act: () => { S.pilot = 'approach'; }, view: 'follow', speed: 3, until: () => S.recovered },
+    { k: 'Recovered', cap: () => `Casualty recovered alongside, ${fmtT(tMob())} after the splash. Closest the propellers came: ${S.minProp.toFixed(0)} m.`,
+      sub: 'Next: see what happens when the wheel goes the wrong way.', end: true, wrongBtn: true }
+  ];
+}
+function startDemo(kind, silent = false) {
+  if (!prevCfg) prevCfg = Object.assign({}, cfg);
+  Object.assign(cfg, { speed: 12, night: 0, turn: 'W', side: 0, strike: 1 });
+  start();
+  S.inst = true; S.demo = { kind, silent, steps: demoSteps(kind), i: -1, t: 0 }; S.fallAt = 3; S.pilot = null; S.recHold = 0;
+  $('#app').classList.add('demo'); $('#hookTag').textContent = silent ? 'SILENT DEMO' : 'DEMONSTRATION'; $('#hookTag').classList.remove('hidden');
+  userZoom = 1.4; demoGo(0);
+}
+window.mobStartDemo = startDemo;
+function demoGo(i) {
+  const D = S.demo; D.i = i; D.t = 0; const st = D.steps[i];
+  if (st.auto) { paused = false; $('#hookPanel').classList.add('hidden'); return; }
+  if (D.silent && !st.end) { demoRun(st); return; }
+  paused = true; timeScale = 1; $('#alert').classList.add('hidden');
+  const P = $('#hookPanel'), n = D.steps.filter(x => !x.auto).indexOf(st) + 1, tot = D.steps.filter(x => !x.auto).length;
+  let btns;
+  if (st.end && D.silent) btns = `<button class="go" data-x="explain">Now with explanation ▶</button><button data-x="menu">Back to menu</button>`;
+  else if (st.end) btns = st.wrongBtn ? `<button data-x="wrong">Show the wrong way</button><button class="go" data-x="menu">Back to menu</button>`
+                                 : `<button data-x="again">Correct way again</button><button class="go" data-x="menu">Back to menu</button>`;
+  else btns = `<button class="go" data-x="next">${st.btn || 'Next'} ▶</button>`;
+  P.innerHTML = D.silent ? `<div class="k">Demonstration complete</div><h2>${st.cap()}</h2><p>Now watch it again, one step at a time, with the explanation.</p><div class="row2">${btns}</div>`
+    : `<span class="step">${n}/${tot}</span><div class="k">${st.k}</div><h2>${st.cap()}</h2>${st.sub ? `<p>${st.sub}</p>` : ''}<div class="row2">${btns}</div>`;
+  P.classList.remove('hidden');
+  P.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    const x = b.dataset.x;
+    if (x === 'next') demoRun(st);
+    else if (x === 'wrong') { exitHook(); startDemo('wrong'); }
+    else if (x === 'again') { exitHook(); startDemo('correct'); }
+    else if (x === 'explain') { exitHook(); startDemo('correct'); }
+    else { exitHook(); window.mobShowHome(); }
+  });
+}
+function demoRun(st) {
+  $('#hookPanel').classList.add('hidden');
+  if (st.act) st.act();
+  if (st.view) { viewMode = st.view; userZoom = st.view === 'fit' ? 1 : 1.4; }
+  timeScale = (st.speed || 1) * (S.demo.silent && st.speed ? 2 : 1); S.demo.running = true; S.demo.t = 0; paused = false;
+}
+function demoCheck(dt) {
+  const D = S.demo, st = D.steps[D.i]; if (!st) return;
+  D.t += dt;
+  if (S.pilot === 'approach' && alongside(S.ship, S.cas) && S.ship.thr === 0 && S.acts.pipe !== undefined) {
+    S.recHold += dt; if (S.recHold >= 3) S.recovered = true;
+  }
+  const done = st.until ? st.until(D.t) : D.t >= 0.8;
+  if ((st.auto || D.running) && done) {
+    D.running = false; timeScale = 1;
+    if (st.after) st.after();
+    if (D.i + 1 < D.steps.length) demoGo(D.i + 1);
+  }
+}
+function demoPilot() {
+  const sh = S.ship; if (!S.pilot || !S.mob) return;
+  const r = dist(sh, S.cas), hr = sh.h * Math.PI / 180, q = toShip(sh, S.cas), kn = sh.u / KN;
+  let tgt;
+  if (S.pilot === 'steady') tgt = (S.h0 + 180) % 360;
+  else {
+    const aim = { x: S.cas.x + Math.cos(hr) * 10, y: S.cas.y - Math.sin(hr) * 10 };
+    tgt = q.a < 25 ? sh.h : bearing(sh, aim);
+    if (alongside(sh, S.cas)) sh.thr = 0;
+    else if (r > 250) sh.thr = 6; else if (r > 150) sh.thr = 4; else if (r > 90) sh.thr = 2;
+    else { const lo = q.a < 16 ? 0.6 : 1.0, hi = q.a < 16 ? 1.3 : 2.2; sh.thr = q.a > -2 ? (kn > hi ? -2 : kn < lo ? 1 : 0) : (kn > 0.3 ? -2 : 0); }
+  }
+  sh.rudCmd = Math.max(-35, Math.min(35, Math.round(2.5 * angDiff(tgt, sh.h) - 4 * sh.r)));
+}
+
+// ---------- end / debrief ----------
+function end(ok, reason) {
+  S.ended = true; S.endReason = reason; setPhase(ok ? 'RECOVERED' : 'ENDED', false);
+  setTimeout(debrief, 900);
+}
+function debrief() {
+  const a = S.acts, rows = [];
+  const R = (st, txt, val, crit) => rows.push({ st, txt, val, crit });
+  const tt = v => v === undefined || v === null ? 'not done' : 'T+' + v.toFixed(1) + 's';
+  // critical
+  R(S.helmT !== null && S.helmT <= 10 && !S.wrongHelm, 'Wheel hard over towards the MOB side within 10 s', (S.wrongHelm ? 'WRONG WAY FIRST · ' : '') + tt(S.helmT), true);
+  R(a.buoy !== undefined && a.buoy <= 10, 'Lifebuoy away and lookout posted within 10 s', a.buoy === undefined ? 'not done' : `${tt(a.buoy)} · ${S.buoyMiss.toFixed(0)} m off`, true);
+  R(!S.struck, 'Propellers kept clear of the casualty', S.struck ? 'STRUCK' : `closest ${isFinite(S.minProp) ? S.minProp.toFixed(1) : '–'} m`, true);
+  R(S.recovered, 'Casualty recovered (slow speed, within 10 m)', S.recovered ? 'T+' + fmtT(S.recT) : (S.endReason || 'no'), true);
+  // supporting
+  R(a.buoy !== undefined && !S.lostSight, 'Lookout kept the casualty in sight', a.buoy === undefined ? 'not done' : (S.lostSight ? 'lost sight' : 'yes'), false);
+  R(a.pipe !== undefined && a.pipe <= 20, 'Pipe made & recovery party closed up (≤20 s)', tt(a.pipe), false);
+  R(a.oscar !== undefined && a.oscar <= 30, 'Flag OSCAR hoisted (≤30 s)', tt(a.oscar), false);
+  if (cfg.turn === 'W' || (cfg.turn === 'N' && S.oppDelta !== null)) {
+    const okO = S.oppDelta !== null && Math.abs(S.oppDelta - 60) <= 10;
+    R(okO, 'Williamson: opposite helm at 60° (±10°)', S.oppDelta === null ? 'not done' : S.oppDelta.toFixed(0) + '°', false);
+    const okM = S.midShort !== null && Math.abs(S.midShort - 20) <= 10;
+    R(okM, 'Williamson: midships ~20° short of reciprocal', S.midShort === null ? 'not done' : S.midShort.toFixed(0) + '° short', false);
+  }
+  if (S.recovered) R(S.recT <= 360, 'Recovery within 6 min', fmtT(S.recT), false);
+  if (S.falseAlarms) R(false, 'False alarms before the MOB', String(S.falseAlarms), false);
+  const pass = rows.filter(r => r.crit).every(r => r.st);
+  $('#verdict').textContent = pass ? 'PASS' : 'NOT YET COMPETENT';
+  $('#verdict').className = pass ? 'pass' : 'fail';
+  const sup = rows.filter(r => !r.crit), supOk = sup.filter(r => r.st).length;
+  $('#vsub').textContent = `${S.side < 0 ? 'Port' : 'Starboard'} side MOB at ${cfg.speed} kn, ${cfg.night ? 'night' : 'day'}. Supporting actions: ${supOk}/${sup.length}.`;
+  $('#res').innerHTML = rows.map(r => `<tr><td class="${r.st ? 'pi' : 'fi'}">${r.st ? '✓' : '✗'}</td><td>${r.txt}${r.crit ? '<span class="star">★</span>' : ''}</td><td>${r.val}</td></tr>`).join('');
+  $('#log').innerHTML = S.log.map(l => `<div>${l.t}  ${l.msg}</div>`).join('');
+  $('#debrief').classList.remove('hidden');
+  window.dispatchEvent(new CustomEvent('lo3result', { detail: { ok: pass, detail: `${cfg.turn === 'N' ? 'no cues' : 'cues on'}, ${cfg.speed} kn ${cfg.night ? 'night' : 'day'}, ${pass ? 'all critical items met' : rows.filter(r => r.crit && !r.st).map(r => r.txt.split(' within')[0]).join('; ') + ' not met'}` } }));
+  viewMode = 'fit'; userZoom = 1;
+}
+
+// ---------- rendering ----------
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  const r = $('#stage').getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  W = r.width; H = r.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+}
+new ResizeObserver(resize).observe($('#stage'));
+let cam = { x: 0, y: 0, s: 2.2 };
+function updateCam(dt) {
+  if (!S) return;
+  let tx, ty, ts;
+  if (viewMode === 'follow') {
+    tx = S.ship.x; ty = S.ship.y; ts = Math.min(W, H) / 220 * userZoom;
+    if (S.inst) ty -= (H * (H > W ? 0.25 : 0.17)) / Math.max(cam.s, 0.01);
+  } else {
+    const pts = [S.ship, ...S.track]; if (S.cas) pts.push(S.cas); if (S.datum) pts.push(S.datum); if (S.buoy) pts.push(S.buoy);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+    tx = (x0 + x1) / 2; ty = (y0 + y1) / 2;
+    ts = Math.min(W / Math.max(x1 - x0 + 120, 200), (H - 90) / Math.max(y1 - y0 + 120, 200)) * userZoom;
+  }
+  const k = Math.min(1, dt * 4);
+  cam.x += (tx - cam.x) * (viewMode === 'follow' ? 1 : k); cam.y += (ty - cam.y) * (viewMode === 'follow' ? 1 : k);
+  cam.s += (ts - cam.s) * k;
+}
+function w2s(p) { return { x: W / 2 + (p.x - cam.x) * cam.s, y: H / 2 - (p.y - cam.y) * cam.s }; }
+
+function draw(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const night = cfg.night;
+  ctx.fillStyle = night ? '#050b14' : '#1a5a85'; ctx.fillRect(0, 0, W, H);
+  if (!S) return;
+  // grid
+  const span = Math.max(W, H) / cam.s; let g = 50; for (const c of [50, 100, 200, 500, 1000]) { g = c; if (span / c < 14) break; }
+  ctx.strokeStyle = night ? 'rgba(80,120,170,.12)' : 'rgba(255,255,255,.09)'; ctx.lineWidth = 1; ctx.beginPath();
+  const xl = cam.x - W / 2 / cam.s, xr = cam.x + W / 2 / cam.s, yb = cam.y - H / 2 / cam.s, yt = cam.y + H / 2 / cam.s;
+  for (let x = Math.floor(xl / g) * g; x <= xr; x += g) { const s = w2s({ x, y: 0 }); ctx.moveTo(s.x, 0); ctx.lineTo(s.x, H); }
+  for (let y = Math.floor(yb / g) * g; y <= yt; y += g) { const s = w2s({ x: 0, y }); ctx.moveTo(0, s.y); ctx.lineTo(W, s.y); }
+  ctx.stroke();
+  // track
+  if (S.track.length > 1) {
+    ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    for (let i = 1; i < S.track.length; i++) {
+      const a = w2s(S.track[i - 1]), b = w2s(S.track[i]);
+      ctx.strokeStyle = S.track[i].m ? 'rgba(255,200,80,.8)' : 'rgba(200,225,255,.45)';
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  // wake
+  if (!night) {
+    for (let i = 0; i < S.wake.length; i++) {
+      const p = w2s(S.wake[i]), f = i / S.wake.length, r = Math.max(1.5, (3 + (1 - f) * 8) * cam.s * 0.4);
+      ctx.fillStyle = `rgba(255,255,255,${0.05 + 0.25 * f})`; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+    }
+  }
+  // datum
+  if (S.datum) {
+    const p = w2s(S.datum), r = 8; ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r); ctx.lineTo(p.x + r, p.y + r); ctx.moveTo(p.x + r, p.y - r); ctx.lineTo(p.x - r, p.y + r); ctx.stroke();
+    ctx.fillStyle = '#ff8a95'; ctx.font = '700 11px system-ui'; ctx.fillText('MOB', p.x + 10, p.y - 8);
+  }
+  const bridge = toWorld(S.ship, 2, 0);
+  // lifebuoy
+  if (S.buoy) {
+    const bv = night ? BUOY_VIS_NIGHT : BUOY_VIS_DAY;
+    if (dist(bridge, S.buoy) <= bv || S.ended) {
+      const p = w2s(S.buoy), r = Math.max(4.5, 0.4 * cam.s);
+      if (!night) { // smoke
+        const wr = (S.windFrom + 180) * Math.PI / 180;
+        for (let i = 1; i <= 6; i++) { ctx.fillStyle = `rgba(255,140,40,${0.22 - i * 0.03})`; ctx.beginPath(); ctx.arc(p.x + Math.sin(wr) * i * 5, p.y - Math.cos(wr) * i * 5, r * (1 + i * .35), 0, 7); ctx.fill(); }
+      } else if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,255,200,.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.2, 0, 7); ctx.fill(); }
+      ctx.lineWidth = Math.max(2.5, r * .5); ctx.strokeStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  // casualty
+  if (S.cas) {
+    const vis = night ? VIS_NIGHT : VIS_DAY;
+    const seen = S.lookout === 2 || dist(bridge, S.cas) <= vis || S.ended;
+    if (S.lookout === 2 && !S.ended) {
+      const a = w2s(bridge), b = w2s(S.cas); ctx.strokeStyle = 'rgba(255,220,60,.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (seen) {
+      const p = w2s(S.cas), r = Math.max(3.5, 0.5 * cam.s), pulse = (now / 900) % 1;
+      ctx.strokeStyle = `rgba(255,170,60,${1 - pulse})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + pulse * 12, 0, 7); ctx.stroke();
+      ctx.fillStyle = night ? '#c77a2a' : '#ff9a2a'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffe0b8'; ctx.beginPath(); ctx.arc(p.x, p.y - r * .2, r * .45, 0, 7); ctx.fill();
+    }
+  }
+  if (S.splash) {
+    const p = w2s(S.splash), k = S.splash.t;
+    for (let i = 0; i < 3; i++) { const rr = (k * 10 + i * 4) * Math.max(cam.s, 1.2); ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, .8 - k * .2)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 7); ctx.stroke(); }
+  }
+  drawShip(now);
+  if (S.hookFrozen && S.cas) {
+    const c = w2s(S.cas), pr = w2s(toWorld(S.ship, -SHIP.aft + 3, 0)), pulse = (now / 700) % 1;
+    ctx.strokeStyle = `rgba(255,77,94,${1 - pulse * .7})`; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(c.x, c.y, 18 + pulse * 10, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(16, 6 * cam.s), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#ff8a95'; ctx.font = '700 13px system-ui';
+    const hr = S.ship.h * Math.PI / 180, sgn = Math.sign(toShip(S.ship, S.cas).t) || 1;
+    const ux = Math.cos(hr) * sgn, uy = Math.sin(hr) * sgn; // screen unit vector towards the casualty's side
+    const lab = (t, x, y) => { ctx.font = '800 13px system-ui'; const w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(70,10,18,.9)'; ctx.fillRect(x - w / 2, y - 11, w, 22); ctx.fillStyle = '#ffb3ba'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 5); ctx.textAlign = 'left'; };
+    lab('CASUALTY', c.x + ux * 58, c.y + uy * 58);
+    lab('PROPELLERS', pr.x - ux * 64, pr.y - uy * 64);
+  }
+  // scale bar & north
+  const bar = g * cam.s; ctx.fillStyle = 'rgba(8,18,30,.7)'; ctx.fillRect(8, H - 30, bar + 16, 22);
+  ctx.strokeStyle = '#e7eef6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, H - 14); ctx.lineTo(16 + bar, H - 14); ctx.moveTo(16, H - 18); ctx.lineTo(16, H - 10); ctx.moveTo(16 + bar, H - 18); ctx.lineTo(16 + bar, H - 10); ctx.stroke();
+  ctx.fillStyle = '#e7eef6'; ctx.font = '600 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(g + ' m', 16 + bar / 2, H - 18); ctx.textAlign = 'left';
+  {
+    const nx = W - 66, ny = H - 172; ctx.fillStyle = 'rgba(8,18,30,.7)'; ctx.beginPath(); ctx.arc(nx, ny, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e7eef6'; ctx.beginPath(); ctx.moveTo(nx, ny - 11); ctx.lineTo(nx + 5, ny + 4); ctx.lineTo(nx, ny + 1); ctx.lineTo(nx - 5, ny + 4); ctx.closePath(); ctx.fill();
+    ctx.font = '700 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('N', nx, ny + 13); ctx.textAlign = 'left';
+    // wind arrow
+    const wx = W - 26, wy = H - 172, wr = S.windFrom * Math.PI / 180;
+    ctx.fillStyle = 'rgba(8,18,30,.7)'; ctx.beginPath(); ctx.arc(wx, wy, 15, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#9fd0ff'; ctx.lineWidth = 2; ctx.beginPath();
+    const fx = wx + Math.sin(wr) * 11, fy = wy - Math.cos(wr) * 11, tx2 = wx - Math.sin(wr) * 9, ty2 = wy + Math.cos(wr) * 9;
+    ctx.moveTo(fx, fy); ctx.lineTo(tx2, ty2); ctx.stroke();
+    ctx.fillStyle = '#9fd0ff'; ctx.beginPath(); ctx.arc(tx2, ty2, 3, 0, 7); ctx.fill();
+    ctx.font = '600 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('WIND', wx, wy + 25); ctx.textAlign = 'left';
+  }
+}
+function drawShip(now) {
+  const sh = S.ship, L = SHIP.L * cam.s;
+  const pts = [[SHIP.fwd, 0], [SHIP.fwd - 9, SHIP.B / 2], [-SHIP.aft, SHIP.B / 2 - .6], [-SHIP.aft, -SHIP.B / 2 + .6], [SHIP.fwd - 9, -SHIP.B / 2]];
+  if (L < 16) { // symbol when zoomed out
+    const p = w2s(sh), hr = sh.h * Math.PI / 180, r = 9;
+    ctx.fillStyle = '#e7eef6'; ctx.beginPath();
+    ctx.moveTo(p.x + Math.sin(hr) * r * 1.4, p.y - Math.cos(hr) * r * 1.4);
+    ctx.lineTo(p.x + Math.sin(hr + 2.5) * r, p.y - Math.cos(hr + 2.5) * r);
+    ctx.lineTo(p.x + Math.sin(hr - 2.5) * r, p.y - Math.cos(hr - 2.5) * r); ctx.closePath(); ctx.fill();
+    return;
+  }
+  ctx.beginPath();
+  pts.forEach(([a, t], i) => { const s = w2s(toWorld(sh, a, t)); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); });
+  ctx.closePath(); ctx.fillStyle = cfg.night ? '#3a4652' : '#c9d2da'; ctx.fill(); ctx.strokeStyle = '#2b3640'; ctx.lineWidth = 1.5; ctx.stroke();
+  // superstructure
+  ctx.beginPath();
+  [[6, 3], [-12, 3], [-12, -3], [6, -3]].forEach(([a, t], i) => { const s = w2s(toWorld(sh, a, t)); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); });
+  ctx.closePath(); ctx.fillStyle = cfg.night ? '#56616d' : '#eef2f5'; ctx.fill(); ctx.strokeStyle = '#6b7a88'; ctx.stroke();
+  // bridge
+  const b = w2s(toWorld(sh, 4, 0)); ctx.fillStyle = '#1b2a38'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(2, 1.6 * cam.s), 0, 7); ctx.fill();
+  // VSP / screws
+  [-2.2, 2.2].forEach(t => { const s = w2s(toWorld(sh, -SHIP.aft + 4, t)); ctx.fillStyle = sh.thr !== 0 ? '#ffb020' : '#55606b'; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(2, 1.3 * cam.s), 0, 7); ctx.fill(); });
+  // sidelights
+  const pl = w2s(toWorld(sh, 3, -SHIP.B / 2)), sl = w2s(toWorld(sh, 3, SHIP.B / 2)), rr = Math.max(2.2, .9 * cam.s);
+  ctx.fillStyle = '#ff3344'; ctx.beginPath(); ctx.arc(pl.x, pl.y, rr, 0, 7); ctx.fill();
+  ctx.fillStyle = '#22dd77'; ctx.beginPath(); ctx.arc(sl.x, sl.y, rr, 0, 7); ctx.fill();
+  if (cfg.night) { ctx.fillStyle = 'rgba(255,255,230,.9)'; const m = w2s(toWorld(sh, 0, 0)); ctx.beginPath(); ctx.arc(m.x, m.y, rr, 0, 7); ctx.fill(); }
+  // helm indicator (rudder-equivalent thrust direction aft)
+  const st = toWorld(sh, -SHIP.aft, 0), hr2 = (sh.h + 180 - sh.rud) * Math.PI / 180, ln = 7;
+  const s0 = w2s(st), s1 = w2s({ x: st.x + Math.sin(hr2) * ln, y: st.y + Math.cos(hr2) * ln });
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+}
+
+function hud() {
+  const sh = S.ship, items = [];
+  items.push(['HDG', pad3(sh.h) + '°']);
+  items.push(['SPD', (sh.u / KN).toFixed(1) + ' kn']);
+  items.push(['HELM', sh.rud === 0 ? 'MID' : Math.abs(Math.round(sh.rud)) + (sh.rud < 0 ? ' P' : ' S')]);
+  items.push(['ROT', (sh.r * 60).toFixed(0) + '°/m']);
+  if (S.mob) {
+    items.push(['T+', fmtT(tMob())]);
+    items.push(['ΔCSE', Math.round(angDiff(sh.h, S.h0)) + '°']);
+    if (S.datum) { const r = dist(sh, S.datum); items.push(['DATUM', pad3(bearing(sh, S.datum)) + '° ' + (r < 1000 ? r.toFixed(0) + 'm' : (r / 1852).toFixed(2) + 'nm')]); }
+  } else items.push(['CSE', pad3(S.hdg0) + '°']);
+  $('#hud').innerHTML = items.map(([k, v]) => `<span class="chip"><b>${k}</b>${v}</span>`).join('');
+  turnCounter();
+  const c = cues(); const key = JSON.stringify(c);
+  if (key !== S._cueKey) { S._cueKey = key; $('#cue').innerHTML = c.map(([cl, t]) => `<div class="cue ${cl}">${t}</div>`).join(''); }
+  // wheel
+  const ang = v => (v / 35) * 90 * Math.PI / 180;
+  const set = (el, v, r) => { el.setAttribute('x2', 150 + r * Math.sin(ang(v))); el.setAttribute('y2', 140 - r * Math.cos(ang(v))); };
+  set($('#ndlCmd'), sh.rudCmd, 118); set($('#ndlAct'), sh.rud, 104);
+  if (S._thr !== sh.thr) { S._thr = sh.thr; renderLadder(); }
+  $('#helmTxt').textContent = sh.rudCmd === 0 ? 'MID' : Math.abs(sh.rudCmd) + '° ' + (sh.rudCmd < 0 ? 'P' : 'S');
+  $('#helmTxt').setAttribute('fill', sh.rudCmd < 0 ? '#ff8a95' : sh.rudCmd > 0 ? '#7fe0ac' : '#e7eef6');
+}
+
+// ---------- loop ----------
+let last = performance.now(), acc = 0;
+function loop(now) {
+  const real = Math.min(0.1, (now - last) / 1000); last = now;
+  if (toastT > 0) { toastT -= real; if (toastT <= 0) $('#toast').style.opacity = 0; }
+  if (S && !paused && !S.ended) {
+    acc += real * timeScale;
+    while (acc >= DT) { step(DT); acc -= DT; if (S.ended) break; }
+  }
+  if (S) { updateCam(real); hud(); }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+resize(); renderLadder(); requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- results store ----------
+const KEY = 'mobTrainerResults.v1';
+let R = {};
+try { R = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { R = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch (_) { } }
+function record(lo, ok, detail) { R[lo] = { ok, detail, at: new Date().toLocaleString() }; save(); badges(); }
+function badges() {
+  ['lo1', 'lo2', 'lo3', 'fa'].forEach(k => {
+    const b = $('#bd-' + k), r = R[k];
+    b.className = 'badge' + (r ? (r.ok ? ' ok' : ' no') : '');
+    b.textContent = r ? (r.ok ? 'Achieved ✓' : 'Not yet') : 'Not attempted';
+  });
+}
+try { $('#learner').value = localStorage.getItem(KEY + '.name') || ''; } catch (_) { }
+$('#learner').addEventListener('input', e => { try { localStorage.setItem(KEY + '.name', e.target.value); } catch (_) { } });
+badges();
+window.addEventListener('lo3result', e => { if (fa && fa.part === 'lo3') faLo3(e.detail); else record('lo3', e.detail.ok, e.detail.detail); });
+
+// ---------- navigation ----------
+const panels = ['#home', '#lo1', '#lo2', '#fa', '#setup', '#debrief'];
+function show(id) { stopTimers(); panels.forEach(p => $(p).classList.toggle('hidden', p !== id)); if (id === '#home') { $('#copyBox').classList.add('hidden'); faReset(); } }
+window.mobShowHome = () => show('#home');
+document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => show('#home')));
+document.querySelectorAll('.seg').forEach(b => b.addEventListener('click', () => {
+  const g = b.dataset.go;
+  if (g === 'fa') { show('#fa'); faIntro(); }
+  else if (g === 'lo1') { show('#lo1'); lo1Intro(); }
+  else if (g === 'lo2') { show('#lo2'); lo2Intro(); }
+  else if (g === 'hook') { show(null); window.mobStartHook(); }
+  else if (g === 'demo') { show(null); window.mobStartDemo('correct'); }
+  else if (g === 'demoq') { show(null); window.mobStartDemo('correct', true); }
+  else show('#setup');
+}));
+$('#bCopy').onclick = async () => {
+  const name = $('#learner').value.trim() || '(no name)';
+  const line = k => { const r = R[k]; return `${k.toUpperCase()}: ${r ? (r.ok ? 'ACHIEVED' : 'NOT YET') + ' (' + r.detail + ', ' + r.at + ')' : 'not attempted'}`; };
+  const txt = `MOB Lesson Trainer results\nLearner: ${name}\n${line('lo1')}\n${line('lo2')}\n${line('lo3')}\n${line('fa').replace('FA:', 'FINAL ASSESSMENT:')}`;
+  const box = $('#copyBox'); box.value = txt; box.classList.remove('hidden');
+  try { await navigator.clipboard.writeText(txt); toast('Results copied'); }
+  catch (_) { box.focus(); box.select(); toast('Select and copy the text below'); }
+};
+$('#bReset').onclick = () => { R = {}; save(); badges(); toast('Results cleared'); };
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 2000); }
+
+// ---------- final assessment ----------
+let fa = null;
+function faReset() {
+  fa = null;
+  ['#faTag1', '#faTag2'].forEach(t => $(t).classList.add('hidden'));
+  $('#lo1Mode').classList.remove('hidden');
+  $('#bFaRes').classList.add('hidden'); $('#bAgain').classList.remove('hidden'); $('#bNew').classList.remove('hidden');
+  if (window.mobEndAssess) window.mobEndAssess();
+}
+function faIntro() {
+  faReset();
+  $('#faBody').innerHTML = `<p>All three lesson objectives, back to back. <b>No hints and no coaching cues.</b> The turn counter stays on in the simulator.</p>
+    <ol class="brief">
+      <li><b>LO1:</b> pick the OOW's four immediate actions in order, then the reason for each, within <b>30 s</b>.</li>
+      <li><b>LO2:</b> put the 5 Williamson turn steps in order (no more than 1 error) and say why the wheel goes towards the MOB side.</li>
+      <li><b>LO3:</b> the simulator at 12 knots, by day, casualty on a random side. Wheel and lifebuoy within 10 s, propellers clear, recover the casualty (slow speed, within 10 m).</li>
+    </ol>
+    <p class="note">Put away notes and references. You'll see your result at the end.</p>
+    <button class="big" id="faGo">Start the final assessment</button>`;
+  $('#faGo').onclick = () => { fa = { res: {}, part: null }; faGo('lo1'); };
+}
+function faGo(part) {
+  fa.part = part;
+  if (part === 'lo1') { show('#lo1'); $('#faTag1').classList.remove('hidden'); $('#lo1Mode').classList.add('hidden'); lo1Start(); }
+  else if (part === 'lo2') { show('#lo2'); $('#faTag2').classList.remove('hidden'); lo2Start(); }
+  else { show(null); window.mobStartAssess(); }
+}
+function faLo3(d) {
+  fa.res.lo3 = { ok: d.ok, detail: d.detail.replace(/^no cues, /, '') };
+  fa.part = 'done';
+  $('#bFaRes').classList.remove('hidden'); $('#bAgain').classList.add('hidden'); $('#bNew').classList.add('hidden');
+}
+$('#bFaRes').onclick = () => {
+  const f = fa; if (!f) return;
+  const ok = ['lo1', 'lo2', 'lo3'].every(k => f.res[k] && f.res[k].ok);
+  record('fa', ok, ['lo1', 'lo2', 'lo3'].map(k => `${k.toUpperCase()} ${f.res[k] && f.res[k].ok ? '✓' : '✗'}`).join(' · '));
+  $('#debrief').classList.add('hidden'); panels.forEach(p => $(p).classList.toggle('hidden', p !== '#fa'));
+  const names = { lo1: 'LO1 · OOW immediate actions', lo2: 'LO2 · Williamson turn', lo3: 'LO3 · Perform as OOW' };
+  $('#faBody').innerHTML = `<div id="verdict" class="${ok ? 'pass' : 'fail'}" style="margin-top:6px">${ok ? 'ALL THREE ACHIEVED' : 'NOT YET'}</div>
+    <table class="res">${['lo1', 'lo2', 'lo3'].map(k => { const r = f.res[k] || { ok: false, detail: 'not done' }; return `<tr><td class="${r.ok ? 'pi' : 'fi'}">${r.ok ? '✓' : '✗'}</td><td><b>${names[k]}</b><br><span class="note">${esc(r.detail)}</span></td><td></td></tr>`; }).join('')}</table>
+    <p class="note">${ok ? 'Well done. Tap Copy results on the menu and send them to your instructor.' : 'Talk to your instructor about the objective marked ✗, then try the final assessment again.'}</p>`;
+  fa = null; ['#faTag1', '#faTag2'].forEach(t => $(t).classList.add('hidden')); $('#lo1Mode').classList.remove('hidden');
+  $('#bFaRes').classList.add('hidden'); $('#bAgain').classList.remove('hidden'); $('#bNew').classList.remove('hidden');
+  if (window.mobEndAssess) window.mobEndAssess();
+};
+
+// ---------- timers ----------
+let tmr = null;
+function stopTimers() { if (tmr) { clearInterval(tmr); tmr = null; } $('#lo1Timer').textContent = ''; $('#lo2Timer').textContent = ''; }
+function countdown(el, secs, onEnd) {
+  stopTimers(); const t0 = performance.now();
+  const tick = () => {
+    const used = (performance.now() - t0) / 1000, left = Math.max(0, secs - used);
+    el.textContent = fmt(left);
+    el.classList.toggle('low', left <= Math.min(10, secs * .2));
+    if (left <= 0) { stopTimers(); onEnd(); }
+  };
+  tick(); tmr = setInterval(tick, 200);
+  return () => (performance.now() - t0) / 1000;
+}
+function countup(el, lowAt = 30) {
+  stopTimers(); const t0 = performance.now();
+  const tick = () => { const u = (performance.now() - t0) / 1000; el.textContent = fmt(u); el.classList.toggle('low', u > lowAt); };
+  tick(); tmr = setInterval(tick, 200);
+  return () => (performance.now() - t0) / 1000;
+}
+function fmt(s) { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+
+// ================= LO1 =================
+const L1_ACTS = [
+  { id: 'wheel', txt: 'Wheel hard over towards the MOB side', ok: 1 },
+  { id: 'buoy', txt: '"Lifebuoy away!" and post a lookout to keep pointing', ok: 2 },
+  { id: 'pipe', txt: 'Sound the pipe and close up the recovery party', ok: 3 },
+  { id: 'oscar', txt: 'Hoist flag OSCAR', ok: 4 },
+  { id: 'away', txt: 'Wheel hard over away from the MOB side' },
+  { id: 'stop', txt: 'Stop engines immediately' },
+  { id: 'swim', txt: 'Send a sailor in after the casualty' },
+  { id: 'wait', txt: 'Wait for the Captain before acting' }
+];
+const L1_ORDER = ['wheel', 'buoy', 'pipe', 'oscar'];
+const L1_REASONS = {
+  wheel: 'Swings the stern and propellers clear of the casualty',
+  buoy: 'Gives them something to hold, marks the spot and keeps them in sight',
+  pipe: 'Gets the whole ship moving and the recovery party ready',
+  oscar: 'Warns ships nearby that we have a man overboard'
+};
+const L1_DISTRACT = ['So the ship stops as quickly as possible', 'So the time can be recorded in the log', 'So the casualty can swim towards the ship', 'So the Captain can decide what to do'];
+let l1mode = 'self', l1 = null;
+$('#lo1Mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#lo1Mode').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+  l1mode = b.dataset.v; lo1Intro();
+});
+function lo1Intro() {
+  stopTimers();
+  const body = $('#lo1Body');
+  if (l1mode === 'self') {
+    body.innerHTML = `<p>Scenario: <b>you are the OOW. The lookout reports "Man overboard, port side!"</b></p>
+      <p class="note">You'll pick your four actions in order, then the reason for each. No timer, so take your time. This is practice: LO1 is assessed later with the peer check.</p>
+      <button class="big" id="l1go">Start</button>`;
+    $('#l1go').onclick = lo1Start;
+  } else {
+    body.innerHTML = `<p class="note"><b>Partner holds the phone.</b> The learner speaks the four actions and reasons aloud, without notes. Press Start when they begin, tick each item only when it is stated correctly <i>with its reason</i>, then press Stop.</p>
+      <button class="big" id="l1go">Start timing</button>`;
+    $('#l1go').onclick = lo1Peer;
+  }
+}
+// --- self-test
+function lo1Start() {
+  l1 = { picks: [], reasons: {}, step: 'acts', done: false, opts: shuffle(L1_ACTS) };
+  if (fa) l1.elapsed = countdown($('#lo1Timer'), 30, () => lo1Finish(true));
+  else { stopTimers(); const t0 = performance.now(); l1.elapsed = () => (performance.now() - t0) / 1000; }
+  lo1Render();
+}
+function lo1Render() {
+  const body = $('#lo1Body');
+  if (l1.step === 'acts') {
+    body.innerHTML = `<p class="q">1 · What are your four actions, in order?</p>
+      <div class="slots">${[0, 1, 2, 3].map(i => { const a = L1_ACTS.find(x => x.id === l1.picks[i]); return `<button class="slot ${a ? 'filled' : ''}" data-i="${i}"><span class="n">${i + 1}</span>${a ? esc(a.txt) + '<span class="x">✕</span>' : '<span class="note">Tap an action below</span>'}</button>`; }).join('')}</div>
+      <div class="pick">${l1.opts.map(a => `<button data-id="${a.id}" class="${l1.picks.includes(a.id) ? 'used' : ''}">${esc(a.txt)}</button>`).join('')}</div>
+      <button class="big" id="l1next" ${l1.picks.length < 4 ? 'disabled style="opacity:.4"' : ''}>Next: reasons</button>`;
+    body.querySelectorAll('.slot').forEach(s => s.onclick = () => { l1.picks.splice(+s.dataset.i, 1); lo1Render(); });
+    body.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (l1.picks.length < 4 && !l1.picks.includes(b.dataset.id)) { l1.picks.push(b.dataset.id); lo1Render(); } });
+    $('#l1next').onclick = () => { if (l1.picks.length === 4) { l1.step = 'why'; l1.ri = 0; lo1Render(); } };
+  } else if (l1.step === 'why') {
+    const id = l1.picks[l1.ri], a = L1_ACTS.find(x => x.id === id);
+    if (!l1['opt' + l1.ri]) {
+      const correct = L1_REASONS[id];
+      const pool = shuffle([...Object.values(L1_REASONS).filter(r => r !== correct), ...L1_DISTRACT]).slice(0, correct ? 3 : 4);
+      l1['opt' + l1.ri] = shuffle(correct ? [correct, ...pool] : pool);
+    }
+    body.innerHTML = `<p class="q">2 · Why? (${l1.ri + 1} of 4)</p><div class="ans"><b>${l1.ri + 1}. ${esc(a.txt)}</b></div>
+      <div class="pick" style="margin-top:8px">${l1['opt' + l1.ri].map((r, k) => `<button data-k="${k}">${esc(r)}</button>`).join('')}</div>`;
+    body.querySelectorAll('.pick button').forEach(b => b.onclick = () => {
+      l1.reasons[l1.ri] = l1['opt' + l1.ri][+b.dataset.k];
+      if (l1.ri < 3) { l1.ri++; lo1Render(); } else lo1Finish(false);
+    });
+  }
+}
+function lo1Finish(timedOut) {
+  if (!l1 || l1.done) return; l1.done = true;
+  const used = l1.elapsed(); stopTimers();
+  const order = L1_ORDER;
+  const items = order.map((id, i) => {
+    const pos = l1.picks.indexOf(id);
+    return { ok: pos >= 0 && l1.reasons[pos] === L1_REASONS[id], txt: L1_ACTS.find(x => x.id === id).txt, why: L1_REASONS[id] };
+  });
+  const orderOk = order.every((id, i) => l1.picks[i] === id);
+  const pass = items.every(x => x.ok) && orderOk && !(fa && timedOut);
+  if (fa && fa.part === 'lo1') { fa.res.lo1 = { ok: pass, detail: timedOut ? 'over 30 s' : `${items.filter(x => x.ok).length}/4 actions with reasons, order ${orderOk ? 'correct' : 'wrong'}, ${used.toFixed(0)} s` }; faGo('lo2'); return; }
+  lo1Result(pass, items, [['Correct order', orderOk]], used, false, true);
+}
+function lo1Result(pass, items, extra, used, timedOut, practice = false) {
+  $('#lo1Body').innerHTML = `<div id="verdict" class="${pass ? 'pass' : 'fail'}" style="margin-top:10px">${practice ? (pass ? 'ALL CORRECT' : 'NOT YET') : (pass ? 'ACHIEVED' : 'NOT YET')}</div>
+    <p class="note">${practice ? 'Practice only, not recorded. LO1 is assessed with the peer check.' : (timedOut ? 'Time ran out at 30 s.' : 'Time: ' + used.toFixed(1) + ' s')}</p>
+    <table class="res">${items.map((x, i) => `<tr><td class="${x.ok ? 'pi' : 'fi'}">${x.ok ? '✓' : '✗'}</td><td>${i + 1}. ${esc(x.txt)}<br><span class="note">${esc(x.why)}</span></td><td></td></tr>`).join('')}
+    ${extra.map(([t, ok]) => `<tr><td class="${ok ? 'pi' : 'fi'}">${ok ? '✓' : '✗'}</td><td>${t}</td><td></td></tr>`).join('')}</table>
+    ${pass ? '' : '<p class="note">Review the correct answers above, then try again.</p>'}
+    <button class="big" id="l1again">${pass ? 'Do it again' : 'Try again'}</button>`;
+  $('#l1again').onclick = lo1Intro;
+}
+// --- peer check
+const L1_HINTS = [
+  ['Stuck on the first action', 'Ask: "What is the biggest danger to someone in the water next to a moving ship?" (The propellers.) "So what do you do with the wheel?"'],
+  ['Stuck on the second action', 'Ask: "What can you throw them to hold on to?" Then: "How do you make sure you don\'t lose sight of them?"'],
+  ['Stuck on the third action', 'Ask: "How does the rest of the ship find out?" Then: "Who gets ready to pull them out of the water?"'],
+  ['Stuck on the fourth action', 'Ask: "How do you warn other ships nearby?" Hint: think flags.'],
+  ['Missing a reason', 'Ask: "Why do you do that?" or "What does that achieve for the person in the water?"'],
+  ['Order is mixed up', 'Ask: "What has to happen in the first few seconds, before anything else?"']
+];
+function lo1Peer() {
+  const el = countup($('#lo1Timer'));
+  const rows = L1_ORDER.map((id, k) => [id, k + 1]).map(([id, n]) => `<label><input type="checkbox" data-c="${id}"><span><b>${n}. ${esc(L1_ACTS.find(x => x.id === id).txt)}</b><small>Reason: ${esc(L1_REASONS[id])}</small></span></label>`).join('');
+  $('#lo1Body').innerHTML = `<div class="chk">${rows}
+      <label><input type="checkbox" data-c="order"><span><b>Stated in the correct order</b></span></label>
+      <label><input type="checkbox" data-c="notes"><span><b>No notes or references used</b></span></label></div>
+    <div class="hints"><h3>Hints, if they're stuck</h3><p class="note" style="margin:0 0 4px">Wait about 5 s first. Ask the question; don't give the answer. Any hint you open is recorded, and the learner then needs another go without hints.</p>
+      ${L1_HINTS.map(([h, t], i) => `<details data-h="${i}"><summary>${esc(h)}</summary><p>${esc(t)}</p></details>`).join('')}</div>
+    <button class="big" id="l1stop">Stop</button>`;
+  const hintsUsed = new Set();
+  $('#lo1Body').querySelectorAll('.hints details').forEach(d => d.addEventListener('toggle', () => { if (d.open) hintsUsed.add(d.dataset.h); }));
+  $('#l1stop').onclick = () => {
+    const used = el(); stopTimers();
+    const c = id => $('#lo1Body').querySelector(`[data-c="${id}"]`).checked;
+    const items = L1_ORDER.map(id => ({ ok: c(id), txt: L1_ACTS.find(x => x.id === id).txt, why: L1_REASONS[id] }));
+    const timeOk = used <= 30;
+    const nh = hintsUsed.size;
+    const extra = [['Correct order', c('order')], ['No notes used', c('notes')], ['Within 30 s', timeOk], [nh ? `No hints needed (${nh} given)` : 'No hints needed', nh === 0]];
+    const pass = items.every(x => x.ok) && extra.every(x => x[1]);
+    record('lo1', pass, `peer check, ${used.toFixed(0)} s${pass ? '' : ', items missed'}${nh ? `, ${nh} hint${nh === 1 ? '' : 's'} given` : ', no hints'}`);
+    lo1Result(pass, items, extra, used, false);
+  };
+}
+
+// ================= LO2 =================
+const L2_CARDS = [
+  'Wheel hard over towards the MOB side',
+  'At 60° off the original course, wheel hard over the other way',
+  'Midships when 20° short of the reciprocal course',
+  'Steady on the reciprocal, back down your own track',
+  'Slow down and stop with the casualty alongside, forward of the propellers'
+];
+const L2_Q = 'Why is the wheel put hard over towards the MOB side?';
+const L2_RIGHT = 'To swing the stern and propellers away from the casualty';
+const L2_WRONG = ['To stop the ship as quickly as possible', 'To point the bow at the casualty so the lookout can see them', 'To keep the casualty on the sheltered (lee) side'];
+const DIAG = `<div class="diag"><svg viewBox="0 0 320 250" aria-label="Williamson turn diagram">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffc850"/></marker></defs>
+  <line x1="120" y1="240" x2="120" y2="20" stroke="#3b5a78" stroke-dasharray="4 5"/>
+  <text x="114" y="236" fill="#8fa6bd" font-size="10" text-anchor="end">original track</text>
+  <path d="M120 238 L120 175" stroke="#cfe3f7" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+  <path d="M120 175 C120 150 135 130 158 112 C205 76 205 30 160 22 C122 16 104 42 114 80 L120 150" stroke="#ffc850" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+  <g font-size="11" fill="#e7eef6">
+    <circle cx="120" cy="175" r="6" fill="#ff4d5e"/><text x="132" y="190" fill="#ff8a95" font-weight="700">MOB</text>
+    <circle cx="160" cy="110" r="10" fill="#18304a" stroke="#ffc850"/><text x="160" y="114" text-anchor="middle" font-weight="800">A</text>
+    <circle cx="192" cy="44" r="10" fill="#18304a" stroke="#ffc850"/><text x="192" y="48" text-anchor="middle" font-weight="800">B</text>
+    <circle cx="110" cy="58" r="10" fill="#18304a" stroke="#ffc850"/><text x="110" y="62" text-anchor="middle" font-weight="800">C</text>
+    <circle cx="120" cy="150" r="10" fill="#18304a" stroke="#ffc850"/><text x="120" y="154" text-anchor="middle" font-weight="800">D</text>
+  </g>
+  <g font-size="10" fill="#c9d7e5">
+    <text x="222" y="110">A · 60° off course</text>
+    <text x="222" y="124">B · swinging back</text>
+    <text x="222" y="138">C · 20° short of</text><text x="232" y="150">reciprocal</text>
+    <text x="222" y="164">D · back down own</text><text x="232" y="176">track to casualty</text>
+  </g></svg></div>`;
+let l2 = null;
+function lo2Intro() {
+  stopTimers();
+  $('#lo2Body').innerHTML = `<p>A person has fallen overboard. Put the <b>5 steps of the Williamson turn</b> in order, from the moment of the fall to recovery. Use the turn diagram to help with the Williamson turn.</p>
+    ${DIAG}
+    <button class="big" id="l2go">Start</button>`;
+  $('#l2go').onclick = lo2Start;
+}
+function lo2Start() {
+  l2 = { seq: [], pool: shuffle(L2_CARDS.map((_, i) => i)), step: 'sort', done: false, ans: null, qopts: shuffle([L2_RIGHT, ...L2_WRONG]) };
+  l2.elapsed = countup($('#lo2Timer'), Infinity);
+  lo2Render();
+}
+function lo2Render() {
+  const body = $('#lo2Body');
+  if (l2.step === 'sort') {
+    body.innerHTML = `${DIAG}<p class="q">Sequence (tap a card below to place it; tap a placed card to remove it)</p>
+      <div class="slots">${L2_CARDS.map((_, i) => { const c = l2.seq[i]; return `<button class="slot ${c !== undefined ? 'filled' : ''}" data-i="${i}"><span class="n">${i + 1}</span>${c !== undefined ? esc(L2_CARDS[c]) + '<span class="x">✕</span>' : ''}</button>`; }).join('')}</div>
+      <div class="pick">${l2.pool.filter(i => !l2.seq.includes(i)).map(i => `<button data-c="${i}">${esc(L2_CARDS[i])}</button>`).join('')}</div>
+      <button class="big" id="l2next" ${l2.seq.length < L2_CARDS.length ? 'disabled style="opacity:.4"' : ''}>Next: explain</button>`;
+    body.querySelectorAll('.slot').forEach(s => s.onclick = () => { const i = +s.dataset.i; if (l2.seq[i] !== undefined) { l2.seq.splice(i, 1); lo2Render(); } });
+    body.querySelectorAll('.pick button').forEach(b => b.onclick = () => { l2.seq.push(+b.dataset.c); lo2Render(); });
+    $('#l2next').onclick = () => { if (l2.seq.length === L2_CARDS.length) { l2.step = 'why'; lo2Render(); } };
+  } else if (l2.step === 'why') {
+    body.innerHTML = `<p class="q">${L2_Q}</p><div class="pick">${l2.qopts.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>
+      <button class="big ghost" id="l2back">◀ Back to the sequence</button>`;
+    body.querySelectorAll('.pick button').forEach(b => b.onclick = () => { l2.ans = l2.qopts[+b.dataset.k]; lo2Finish(false); });
+    $('#l2back').onclick = () => { l2.step = 'sort'; lo2Render(); };
+  }
+}
+// errors = cards that must be moved to fix the order = 8 - longest increasing subsequence
+function lisLen(a) { const t = []; a.forEach(x => { let lo = 0, hi = t.length; while (lo < hi) { const m = (lo + hi) >> 1; if (t[m] < x) lo = m + 1; else hi = m; } t[lo] = x; }); return t.length; }
+function lo2Finish(timedOut) {
+  if (!l2 || l2.done) return; l2.done = true;
+  const used = l2.elapsed(); stopTimers();
+  const placed = l2.seq.length;
+  const errors = (L2_CARDS.length - placed) + (placed ? placed - lisLen(l2.seq) : 0);
+  const seqOk = errors <= 1, whyOk = l2.ans === L2_RIGHT;
+  const pass = seqOk && whyOk;
+  if (fa && fa.part === 'lo2') { fa.res.lo2 = { ok: pass, detail: `${errors} sequence error${errors === 1 ? '' : 's'}, reason ${whyOk ? 'correct' : 'incorrect'}` }; faGo('lo3'); return; }
+  record('lo2', pass, `${errors} sequence error${errors === 1 ? '' : 's'}, reason ${whyOk ? 'correct' : 'incorrect'}, ${fmt(used)}`);
+  $('#lo2Body').innerHTML = `<div id="verdict" class="${pass ? 'pass' : 'fail'}" style="margin-top:10px">${pass ? 'ACHIEVED' : 'NOT YET'}</div>
+    <p class="note">Time taken: ${fmt(used)}</p>
+    <table class="res">
+      <tr><td class="${seqOk ? 'pi' : 'fi'}">${seqOk ? '✓' : '✗'}</td><td>Sequence: no more than 1 error</td><td>${errors} error${errors === 1 ? '' : 's'}</td></tr>
+      <tr><td class="${whyOk ? 'pi' : 'fi'}">${whyOk ? '✓' : '✗'}</td><td>Explained why the wheel goes towards the MOB side</td><td>${l2.ans ? (whyOk ? 'correct' : 'incorrect') : 'not answered'}</td></tr>
+    </table>
+    <p class="q">Your sequence vs the correct one</p>
+    <div class="slots">${L2_CARDS.map((txt, i) => { const c = l2.seq[i]; const ok = c === i; return `<div class="slot ${ok ? 'right' : 'wrongp'}"><span class="n">${i + 1}</span><span>${c !== undefined ? esc(L2_CARDS[c]) : '<i>(not placed)</i>'}${ok ? '' : `<br><span class="note">Correct: ${esc(txt)}</span>`}</span></div>`; }).join('')}</div>
+    <div class="ans"><b>Why towards the MOB side?</b> ${esc(L2_RIGHT)}. The ship pivots near the bow, so the stern swings out the opposite way to the bow.</div>
+    <button class="big" id="l2again">${pass ? 'Do it again' : 'Try again'}</button>`;
+  $('#l2again').onclick = lo2Intro;
+}
+})();
+</script>
+</body>
+</html>
